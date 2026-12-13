@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root { --ink: #222; --muted: #666; --park: #2f5d23; --river: #1f5a9c; --paper: #f4f1ea; }
+  :root { --ink: #222; --muted: #666; --park: #2f5d23; --river: #1f5a9c; --paper: #f4f1ea; --ab: #a0521d; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font-family: 'Source Sans 3', 'Myriad Pro', sans-serif; color: var(--ink); }
   body { display: flex; }
@@ -24,6 +24,10 @@
   #list li { padding: 6px 16px; font-size: 15px; cursor: pointer; }
   #list li:hover, #list li.active { background: #eef3ea; color: var(--park); }
   #list li small { display: block; color: var(--muted); font-size: 13px; }
+  #list li.ab { color: var(--ab); }
+  #list li.ab:hover, #list li.ab.active { background: #f6ece2; color: var(--ab); }
+  #list li.group { padding: 12px 16px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: default; }
+  #list li.group:hover { background: none; color: var(--muted); }
   #map { flex: 1; background: var(--paper); }
   .leaflet-container { font-family: inherit; }
   .lbl { background: none; border: none; box-shadow: none; padding: 0; white-space: nowrap; }
@@ -31,6 +35,8 @@
   .lbl-prov { color: #555; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
   .lbl-park { color: var(--park); font-size: 13px; font-style: italic; }
   .lbl-city { color: var(--ink); font-size: 14px; font-weight: 600; }
+  .lbl-ab { color: var(--ab); font-size: 13px; font-style: italic; }
+  .lbl-lodge { color: var(--ab); font-size: 12px; }
   .leaflet-popup-content { font-size: 15px; line-height: 1.35; margin: 12px 14px; }
   .leaflet-popup-content b { font-size: 16px; }
   .leaflet-popup-content table { margin-top: 6px; border-collapse: collapse; }
@@ -38,7 +44,10 @@
   .leaflet-popup-content td:first-child { color: var(--muted); }
   .leaflet-popup-content a.more { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--park); text-decoration: none; }
   .leaflet-popup-content a.more:hover { text-decoration: underline; }
-  .hide-park-labels .lbl-park { display: none; }
+  .leaflet-popup-content a.ab-more { color: var(--ab); }
+  .leaflet-popup-content ul { margin: 4px 0 0; padding-left: 18px; }
+  .hide-park-labels .lbl-park, .hide-park-labels .lbl-ab { display: none; }
+  .hide-lodge-labels .lbl-lodge { display: none; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
     #side { width: 100%; height: 38%; border-right: none; border-top: 1px solid #ddd; }
@@ -49,7 +58,7 @@
 <aside id="side">
   <header>
     <h1>SANParks</h1>
-    <p>21 national parks of South Africa</p>
+    <p>21 national parks and 2 &amp;Beyond reserves</p>
   </header>
   <select id="province" aria-label="Province">
     <option value="">All of South Africa</option>
@@ -77,11 +86,12 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, riv, parks, cities]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges'].map(get))
+  .then(([prov, riv, parks, cities, abRes, abLod]) => {
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
@@ -129,37 +139,86 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, ri
     pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 4.5, color: '#fff', weight: 1.2, fillColor: '#222', fillOpacity: 1 })
       .bindTooltip(f.properties.name, { permanent: true, direction: 'right', offset: [6, 0], className: 'lbl lbl-city' })
   });
-  const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
+  // &Beyond reserves and lodges
+  const abStyle = { color: '#a0521d', weight: 1.4, fillColor: 'rgb(200,120,40)', fillOpacity: 0.45 };
+  const abLayer = L.geoJSON(abRes, {
+    style: abStyle,
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      byName[p.name] = l;
+      const lodges = (p.lodges || '').split(';').filter(Boolean);
+      l.bindPopup(`<b>${p.name}</b><table>
+        <tr><td>Operator</td><td>&amp;Beyond</td></tr>
+        <tr><td>Area</td><td>${fmt(p.stated_ha)} ha</td></tr>
+        <tr><td>Province</td><td>${p.provinces.split(';').join(', ')}</td></tr></table>
+        ${lodges.length ? `<ul>${lodges.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
+        <a class="more ab-more" href="${p.website}" target="_blank" rel="noopener">&amp;Beyond website &rarr;</a>`);
+      l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-ab', interactive: false });
+      l.on({
+        mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: 0.7 }),
+        mouseout: () => abLayer.resetStyle(l),
+        click: () => highlight(p.name)
+      });
+    }
+  });
+  const resProv = Object.fromEntries(abRes.features.map(f => [f.properties.name, f.properties.provinces]));
+  const lodgeLayer = L.geoJSON(abLod, {
+    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 5, color: '#fff', weight: 1.4, fillColor: '#a0521d', fillOpacity: 1 })
+      .bindPopup(`<b>${f.properties.name}</b><br>${f.properties.reserve}<br>
+        <a class="more ab-more" href="${f.properties.website}" target="_blank" rel="noopener">&amp;Beyond website &rarr;</a>`)
+      .bindTooltip(f.properties.name, { permanent: true, direction: 'right', offset: [7, 0], className: 'lbl lbl-lodge' })
+  });
 
-  [provinces, rivers, parkLayer, cityLayer].forEach(l => l.addTo(map));
+  const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
+  const allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
+
+  [provinces, rivers, parkLayer, abLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
-    'Provinces': provinces, 'Rivers': rivers, 'SANParks': parkLayer, 'Cities': cityLayer
+    'Provinces': provinces, 'Rivers': rivers, 'SANParks': parkLayer, 'Cities': cityLayer,
+    '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer
   }, { collapsed: true }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
 
   // Park labels only when zoomed in enough to read them
-  const toggleLabels = () => document.getElementById('map').classList.toggle('hide-park-labels', map.getZoom() < 7);
+  const toggleLabels = () => {
+    const el = document.getElementById('map');
+    el.classList.toggle('hide-park-labels', map.getZoom() < 7);
+    el.classList.toggle('hide-lodge-labels', map.getZoom() < 11);
+  };
   map.on('zoomend', toggleLabels); toggleLabels();
 
   // Side list
   const list = document.getElementById('list');
-  const items = parks.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name));
-  items.forEach(p => {
+  const addItem = (p, kind, sub) => {
     const li = document.createElement('li');
     li.dataset.name = p.name;
-    li.innerHTML = `${p.name}<small>${fmt(p.area_km2)} km²</small>`;
+    li.dataset.kind = kind;
+    if (kind === 'ab') li.className = 'ab';
+    li.innerHTML = `${p.name}<small>${sub}</small>`;
     li.onclick = () => { const l = byName[p.name]; map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
     list.appendChild(li);
-  });
+  };
+  const group = text => { const li = document.createElement('li'); li.className = 'group'; li.textContent = text; list.appendChild(li); return li; };
+  group('National parks');
+  parks.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(p => addItem(p, 'park', `${fmt(p.area_km2)} km²`));
+  group('&Beyond reserves');
+  abRes.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(p => addItem(p, 'ab', `${fmt(p.stated_ha)} ha · &amp;Beyond`));
   function highlight(name) {
-    list.querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.name === name));
+    list.querySelectorAll('li[data-name]').forEach(li => li.classList.toggle('active', li.dataset.name === name));
   }
   // Province view
   let current = '';
   const inProv = name => !current || (byName[name].feature.properties.provinces || '').split(';').includes(current);
   const filterList = () => {
     const q = document.getElementById('search').value.toLowerCase();
-    list.querySelectorAll('li').forEach(li => li.hidden = !li.dataset.name.toLowerCase().includes(q) || !inProv(li.dataset.name));
+    list.querySelectorAll('li[data-name]').forEach(li => li.hidden = !li.dataset.name.toLowerCase().includes(q) || !inProv(li.dataset.name));
+    list.querySelectorAll('li.group').forEach(g => {
+      let n = g.nextElementSibling, any = false;
+      while (n && !n.classList.contains('group')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+      g.hidden = !any;
+    });
   };
   document.getElementById('search').addEventListener('input', filterList);
 
@@ -178,13 +237,16 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, ri
       if (!on && group.hasLayer(l)) group.removeLayer(l);
     });
     keep(parkLayer, allParks, p => inProv(p.name));
+    keep(abLayer, allAb, p => inProv(p.name));
+    keep(lodgeLayer, allLodges, p => !name || (resProv[p.reserve] || '').split(';').includes(name));
     keep(cityLayer, allCities, p => !name || p.province === name);
     keep(provinces, allProvs, p => !name || p.name === name);
     filterList();
-    const n = list.querySelectorAll('li:not([hidden])').length;
-    document.querySelector('#side p').textContent = !name ? '21 national parks of South Africa'
-      : n === 0 ? `No national parks in ${name}`
-      : `${n} national park${n > 1 ? 's' : ''} in ${name}`;
+    const n = list.querySelectorAll('li[data-kind=park]:not([hidden])').length;
+    const a = list.querySelectorAll('li[data-kind=ab]:not([hidden])').length;
+    document.querySelector('#side p').textContent = !name ? '21 national parks and 2 &Beyond reserves'
+      : (n === 0 ? `No national parks in ${name}` : `${n} national park${n > 1 ? 's' : ''} in ${name}`)
+        + (a ? `, ${a} &Beyond reserve${a > 1 ? 's' : ''}` : '');
     history.replaceState(null, '', name ? '#' + encodeURIComponent(name) : location.pathname);
     if (!name) { map.removeLayer(mask); map.flyToBounds(SA); return; }
     // World rectangle with the province cut out as holes
