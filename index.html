@@ -73,8 +73,14 @@
   #trip-form .places label { display: flex; gap: 6px; align-items: center; color: var(--ink); font-size: 14px; margin: 3px 0; cursor: pointer; }
   #trip-form .row { display: flex; gap: 8px; margin-top: 12px; }
   #trip-form .row .del { margin-left: auto; border-color: #b00020; color: #b00020; background: #fff; }
-  .legend { background: #fff; padding: 6px 10px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.2); font-size: 13px; line-height: 1.6; }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  #tags { padding: 4px 16px 12px; border-top: 1px solid #eee; overflow-y: auto; max-height: 40%; }
+  #tags[hidden] { display: none; }
+  #tags h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  #tags .tg { margin: 6px 0; }
+  #tags .tg .chip { margin-left: 0; }
+  #tags ul { list-style: none; margin: 2px 0 0; padding: 0; }
+  #tags li { font-size: 14px; padding: 2px 0; cursor: pointer; }
+  #tags li:hover { color: var(--park); }
   .hide-lodge-labels .lbl-lodge { display: none; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
@@ -100,6 +106,7 @@
   <div class="pane" id="trips" hidden>
     <div id="trip-bar"><button id="new-trip" class="pl-btn small">New trip</button></div>
     <ul id="trip-list"></ul>
+    <div id="tags"></div>
     <form id="trip-form" hidden>
       <label for="t-name">Trip name</label><input id="t-name" type="text" required>
       <div class="dates">
@@ -163,16 +170,15 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const fmt = n => Number(n).toLocaleString('en-ZA');
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const byName = {};
-  // Planner: colour places by status, outline places in the selected trip
-  let selectedTrip = null;
+  // Planner: outline places in the selected trip; tags only show while planning (Trips tab)
+  let selectedTrip = null, planning = false;
   const styleFor = (name, base) => {
-    const s = { ...base }, st = Planner.state.status[name];
-    if (st) { const S = Planner.STATUSES[st.status]; s.color = S.color; s.fillColor = S.fill; s.fillOpacity = 0.6; }
+    const s = { ...base };
     if (selectedTrip && selectedTrip.places.includes(name)) { s.weight = 3.5; s.color = '#111'; }
     return s;
   };
   const withPopup = (l, html) => {
-    l.popupFn = () => html() + Planner.statusHTML(l.feature.properties.name);
+    l.popupFn = () => html() + (planning ? Planner.statusHTML(l.feature.properties.name) : '');
     l.bindPopup(l.popupFn);
     l.on('popupopen', () => { openLayer = l; Planner.bindStatus(l.getPopup().getElement()); });
   };
@@ -255,7 +261,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     li.dataset.name = p.name;
     li.dataset.kind = kind;
     if (kind === 'ab') li.className = 'ab';
-    li.innerHTML = `<span class="nm">${p.name}</span><span class="st"></span><small>${sub}</small>`;
+    li.innerHTML = `${p.name}<small>${sub}</small>`;
     li.onclick = () => { const l = byName[p.name]; map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
     list.appendChild(li);
   };
@@ -322,18 +328,14 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   // ---------------- Trip planner ----------------
   const placeNames = [...parks.features, ...abRes.features].map(f => f.properties.name);
   const restyle = () => { parkLayer.eachLayer(l => parkLayer.resetStyle(l)); abLayer.eachLayer(l => abLayer.resetStyle(l)); };
-  const legend = L.control({ position: 'bottomleft' });
-  legend.onAdd = () => {
-    const d = L.DomUtil.create('div', 'legend');
-    d.innerHTML = Object.values(Planner.STATUSES).map(s => `<div><i style="background:${s.fill}"></i>${s.label}</div>`).join('');
-    return d;
-  };
   const account = document.getElementById('account');
   const tabs = document.getElementById('tabs');
   const showTab = t => {
     tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.getElementById('places').hidden = t !== 'places';
     document.getElementById('trips').hidden = t !== 'trips';
+    planning = t === 'trips';
+    map.closePopup();
     if (t === 'places') selectTrip(null);
   };
   tabs.querySelectorAll('button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -368,6 +370,19 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
       tripList.appendChild(li);
     });
   }
+  const chip = k => `<span class="chip" style="background:${Planner.STATUSES[k].color}">${Planner.STATUSES[k].label}</span>`;
+  function renderTags() {
+    const el = document.getElementById('tags'), st = Planner.state.status;
+    const groups = Object.keys(Planner.STATUSES).map(k => {
+      const names = Object.keys(st).filter(n => st[n].status === k).sort();
+      return names.length ? `<div class="tg">${chip(k)}<ul>${names.map(n => `<li data-name="${Planner.esc(n)}">${Planner.esc(n)}</li>`).join('')}</ul></div>` : '';
+    }).join('');
+    el.innerHTML = `<h3>Tags</h3>` + (groups || '<p class="tp">Click a park on the map to tag it.</p>');
+    el.querySelectorAll('li[data-name]').forEach(li => li.onclick = () => {
+      const l = byName[li.dataset.name]; if (!l) return;
+      map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup();
+    });
+  }
   function selectTrip(t) {
     selectedTrip = t;
     restyle(); renderTrips();
@@ -384,12 +399,12 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     form.querySelector('#t-start').value = t?.start_date || '';
     form.querySelector('#t-end').value = t?.end_date || '';
     form.querySelector('.places').innerHTML = placeNames.slice().sort().map(n =>
-      `<label><input type="checkbox" value="${Planner.esc(n)}" ${t?.places.includes(n) ? 'checked' : ''}>${Planner.esc(n)}</label>`).join('');
+      `<label><input type="checkbox" value="${Planner.esc(n)}" ${t?.places.includes(n) ? 'checked' : ''}>${Planner.esc(n)}${Planner.state.status[n] ? chip(Planner.state.status[n].status) : ''}</label>`).join('');
     form.querySelector('.del').hidden = !t;
-    form.hidden = false; tripList.hidden = true; tripBar.hidden = true;
+    form.hidden = false; tripList.hidden = true; tripBar.hidden = true; document.getElementById('tags').hidden = true;
     form.querySelector('#t-name').focus();
   }
-  const closeForm = () => { form.hidden = true; tripList.hidden = false; tripBar.hidden = false; editing = null; };
+  const closeForm = () => { form.hidden = true; tripList.hidden = false; tripBar.hidden = false; document.getElementById('tags').hidden = false; editing = null; };
   document.getElementById('new-trip').onclick = () => editTrip(null);
   form.querySelector('.cancel').onclick = closeForm;
   form.onsubmit = async ev => {
@@ -418,17 +433,13 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
       account.innerHTML = `<span>Logged in as <b>${Planner.esc(st.name)}</b></span><button class="pl-btn ghost small">Log out</button>`;
       account.querySelector('button').onclick = Planner.logout;
       tabs.hidden = false;
-      legend.addTo(map);
       loadTrips();
     } else {
       account.innerHTML = `<span>Planning a trip?</span><button class="pl-btn small">Log in</button>`;
       account.querySelector('button').onclick = Planner.login;
-      tabs.hidden = true; showTab('places'); legend.remove(); trips = [];
+      tabs.hidden = true; showTab('places'); trips = [];
     }
-    list.querySelectorAll('li[data-name]').forEach(li => {
-      const s = st.status[li.dataset.name], S = s && Planner.STATUSES[s.status];
-      li.querySelector('.st').innerHTML = S ? `<span class="chip" style="background:${S.color}">${S.label}</span>` : '';
-    });
+    renderTags();
     restyle();
     if (openLayer && openLayer.isPopupOpen()) { openLayer.setPopupContent(openLayer.popupFn()); Planner.bindStatus(openLayer.getPopup().getElement()); }
   });
