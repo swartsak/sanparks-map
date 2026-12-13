@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mapungubwe National Park</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="park.css">
+</head>
+<body>
+<nav><a href="../index.html#Limpopo">&larr; Back to map</a></nav>
+<main>
+  <h1>Mapungubwe National Park</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Mapungubwe%2C_Limpopo%2C_South_Africa_%2820535429052%29.jpg/1920px-Mapungubwe%2C_Limpopo%2C_South_Africa_%2820535429052%29.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail" alt="Mapungubwe National Park">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Mapungubwe,_Limpopo,_South_Africa_(20535429052).jpg">Wikimedia Commons</a></figcaption></figure>
+  <dl class="facts">
+    <div><dt>Proclaimed</dt><dd>1998</dd></div>
+    <div><dt>Area</dt><dd>152 km²</dd></div>
+    <div><dt>Province</dt><dd>Limpopo</dd></div>
+    <div><dt>Realm</dt><dd>Terrestrial</dd></div>
+  </dl>
+  <section><h2>About</h2><p>Mapungubwe National Park is a national park in the Limpopo Province of South Africa. It forms part of the UNESCO Mapungubwe Cultural Landscape and the Greater Mapungubwe Transfrontier Conservation Area, abutting on the border with Botswana and Zimbabwe. It contains the historical site of Mapungubwe Hill, which was the site of a community dating back to the Iron Age and the capital of the Kingdom of Mapungubwe. Evidence has shown that it was a prosperous community. Archaeologists also uncovered the famous Golden Rhinoceros of Mapungubwe figurine from the site.</p>
+  <p class="src">From <a href="https://en.wikipedia.org/wiki/Mapungubwe_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  <section><h2>Other parks in Limpopo</h2><ul class="others"><li><a href="kruger-national-park.html">Kruger National Park</a></li><li><a href="marakele-national-park.html">Marakele National Park</a></li></ul></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const NAME = "Mapungubwe National Park";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Park boundary: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026)');
+fetch('../data/parks.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Augrabies Falls National Park</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="park.css">
+</head>
+<body>
+<nav><a href="../index.html#Northern Cape">&larr; Back to map</a></nav>
+<main>
+  <h1>Augrabies Falls National Park</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Augrabie%2C_Waterfalls%2C_South_Africa.jpg/1920px-Augrabie%2C_Waterfalls%2C_South_Africa.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail" alt="Augrabies Falls National Park">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Augrabie,_Waterfalls,_South_Africa.jpg">Wikimedia Commons</a></figcaption></figure>
+  <dl class="facts">
+    <div><dt>Proclaimed</dt><dd>1966</dd></div>
+    <div><dt>Area</dt><dd>494 km²</dd></div>
+    <div><dt>Province</dt><dd>Northern Cape</dd></div>
+    <div><dt>Realm</dt><dd>Terrestrial</dd></div>
+  </dl>
+  <section><h2>About</h2><p>Augrabies Falls National Park is a national park located around the Augrabies Falls, about 120 km (75 mi) west of Upington in the Northern Cape Province, South Africa.</p><p>The Augrabies Falls National Park covers an area of 820 km2 (320 sq mi) and stretches along the Orange River. The area is very arid. The waterfall is about 60 m (200 ft) high and is awe-inspiring when the river is in flood. The gorge below the falls averages about 240 m (790 ft) deep and runs for 18 km (11 mi). The gorge provides an impressive example of erosion into a granitic basement.</p><p>The park was established in 1966.</p>
+  <p class="src">From <a href="https://en.wikipedia.org/wiki/Augrabies_Falls_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  <section><h2>Other parks in Northern Cape</h2><ul class="others"><li><a href="kgalagadi-transfrontier-park.html">Kgalagadi Transfrontier Park</a></li><li><a href="meerkat-national-park.html">Meerkat National Park</a></li><li><a href="mokala-national-park.html">Mokala National Park</a></li><li><a href="namaqua-national-park.html">Namaqua National Park</a></li><li><a href="tankwa-karoo-national-park.html">Tankwa Karoo National Park</a></li><li><a href="ai-ais-richtersveld-transfrontier-park.html">|Ai-|Ais/Richtersveld Transfrontier Park</a></li></ul></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const NAME = "Augrabies Falls National Park";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Park boundary: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026)');
+fetch('../data/parks.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

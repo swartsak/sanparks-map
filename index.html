@@ -36,6 +36,8 @@
   .leaflet-popup-content table { margin-top: 6px; border-collapse: collapse; }
   .leaflet-popup-content td { padding: 1px 10px 1px 0; vertical-align: top; }
   .leaflet-popup-content td:first-child { color: var(--muted); }
+  .leaflet-popup-content a.more { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--park); text-decoration: none; }
+  .leaflet-popup-content a.more:hover { text-decoration: underline; }
   .hide-park-labels .lbl-park { display: none; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
@@ -102,6 +104,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, ri
 
   const parkStyle = { color: '#2f5d23', weight: 1.2, fillColor: 'rgb(77,140,60)', fillOpacity: 0.55 };
   const fmt = n => Number(n).toLocaleString('en-ZA');
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const byName = {};
   const parkLayer = L.geoJSON(parks, {
     style: parkStyle,
@@ -111,7 +114,8 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, ri
       l.bindPopup(`<b>${p.name}</b><table>
         <tr><td>Proclaimed</td><td>${p.year || '–'}</td></tr>
         <tr><td>Area</td><td>${fmt(p.area_km2)} km²</td></tr>
-        <tr><td>Realm</td><td>${p.realm}</td></tr></table>`);
+        <tr><td>Realm</td><td>${p.realm}</td></tr></table>
+        <a class="more" href="parks/${slug(p.name)}.html">More info &rarr;</a>`);
       l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-park', interactive: false });
       l.on({
         mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: 0.75 }),

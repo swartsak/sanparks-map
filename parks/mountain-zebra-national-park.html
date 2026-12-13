@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mountain Zebra National Park</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="park.css">
+</head>
+<body>
+<nav><a href="../index.html#Eastern Cape">&larr; Back to map</a></nav>
+<main>
+  <h1>Mountain Zebra National Park</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Mountain_zebra_NP.jpg/1920px-Mountain_zebra_NP.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail" alt="Mountain Zebra National Park">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Mountain_zebra_NP.jpg">Wikimedia Commons</a></figcaption></figure>
+  <dl class="facts">
+    <div><dt>Proclaimed</dt><dd>1937</dd></div>
+    <div><dt>Area</dt><dd>202 km²</dd></div>
+    <div><dt>Province</dt><dd>Eastern Cape</dd></div>
+    <div><dt>Realm</dt><dd>Terrestrial</dd></div>
+  </dl>
+  <section><h2>About</h2><p>Mountain Zebra National Park is a national park in the Eastern Cape province of South Africa; established in July 1937 for the purpose of providing a nature reserve for the endangered Cape mountain zebra. It is surrounded by 896,146 hectares (2,214,420 acres; 8,961.46 km2; 3,460.04 sq mi) of the Mountain Zebra-Camdeboo Protected Environment.</p>
+  <p class="src">From <a href="https://en.wikipedia.org/wiki/Mountain_Zebra_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  <section><h2>Other parks in Eastern Cape</h2><ul class="others"><li><a href="addo-elephant-national-park.html">Addo Elephant National Park</a></li><li><a href="camdeboo-national-park.html">Camdeboo National Park</a></li><li><a href="garden-route-national-park.html">Garden Route National Park</a></li></ul></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const NAME = "Mountain Zebra National Park";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Park boundary: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026)');
+fetch('../data/parks.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

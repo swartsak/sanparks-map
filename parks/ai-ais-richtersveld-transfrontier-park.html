@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>|Ai-|Ais/Richtersveld Transfrontier Park</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="park.css">
+</head>
+<body>
+<nav><a href="../index.html#Northern Cape">&larr; Back to map</a></nav>
+<main>
+  <h1>|Ai-|Ais/Richtersveld Transfrontier Park</h1>
+  <figure class="hero"><img src="https://upload.wikimedia.org/wikipedia/commons/0/09/Fish_River_Canyon_Namibia.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail_unscaled" alt="|Ai-|Ais/Richtersveld Transfrontier Park">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Fish_River_Canyon_Namibia.jpg">Wikimedia Commons</a></figcaption></figure>
+  <dl class="facts">
+    <div><dt>Proclaimed</dt><dd>1991</dd></div>
+    <div><dt>Area</dt><dd>1 703 km²</dd></div>
+    <div><dt>Province</dt><dd>Northern Cape</dd></div>
+    <div><dt>Realm</dt><dd>Terrestrial</dd></div>
+  </dl>
+  <section><h2>About</h2><p>The ǀAi-ǀAis/Richtersveld Transfrontier Park is a peace park straddling the border between South Africa and Namibia. It was formed in 2003 by combining the Namibian ǀAi-ǀAis Hot Springs Game Park and the South African Richtersveld National Park. Most of the South African part of the park forms part of the buffer zone of the Richtersveld Cultural and Botanical Landscape World Heritage Site, which measures 5,920 square kilometres (2,290 sq mi). The Fish River Canyon, the largest canyon in Africa, is located in the park. A memorandum of understanding was signed on 17 August 2003 by the presidents of South Africa and Namibia, which formalised the establishment of the park. |Ai-|Ais is Khoekhoe for fire-fire, meaning &#x27;hot as fire&#x27; or &#x27;scalding hot&#x27;, after the hot springs of the same name.</p><p>The Sendelingsdrift tourist facilities were opened in 2007 to enable tourists and locals to travel between Namibia and South Africa within the boundaries of the park. Immigration offices were set up on both sides of the Orange River. It is also known for being a biodiversity hotspot, which means it is under constant threat from human encroachment.</p>
+  <p class="src">From <a href="https://en.wikipedia.org/wiki/%C7%80Ai-%C7%80Ais%2FRichtersveld_Transfrontier_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  <section><h2>Other parks in Northern Cape</h2><ul class="others"><li><a href="augrabies-falls-national-park.html">Augrabies Falls National Park</a></li><li><a href="kgalagadi-transfrontier-park.html">Kgalagadi Transfrontier Park</a></li><li><a href="meerkat-national-park.html">Meerkat National Park</a></li><li><a href="mokala-national-park.html">Mokala National Park</a></li><li><a href="namaqua-national-park.html">Namaqua National Park</a></li><li><a href="tankwa-karoo-national-park.html">Tankwa Karoo National Park</a></li></ul></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const NAME = "|Ai-|Ais/Richtersveld Transfrontier Park";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Park boundary: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026)');
+fetch('../data/parks.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

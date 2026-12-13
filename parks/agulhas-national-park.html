@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agulhas National Park</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="park.css">
+</head>
+<body>
+<nav><a href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main>
+  <h1>Agulhas National Park</h1>
+  <figure class="hero"><img src="https://upload.wikimedia.org/wikipedia/commons/d/d8/AgulhasLighthouse.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail_unscaled" alt="Agulhas National Park">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:AgulhasLighthouse.jpg">Wikimedia Commons</a></figcaption></figure>
+  <dl class="facts">
+    <div><dt>Proclaimed</dt><dd>1999</dd></div>
+    <div><dt>Area</dt><dd>216 km²</dd></div>
+    <div><dt>Province</dt><dd>Western Cape</dd></div>
+    <div><dt>Realm</dt><dd>Terrestrial</dd></div>
+  </dl>
+  <section><h2>About</h2><p>The Agulhas National Park is a South African national park located in the Agulhas Plain in the southern Overberg region of the Western Cape, about 200 kilometres (120 mi) south-east of Cape Town. The park stretches along the coastal plain between the towns of Gansbaai and Struisbaai, and includes the southern tip of Africa at Cape Agulhas. As of January 2009 it covered an area of 20,959 hectares (51,790 acres). Although one of the smallest national parks in South Africa, it has 2,000 native plant species and a wetland that provides refuge to birds and amphibians.</p>
+  <p class="src">From <a href="https://en.wikipedia.org/wiki/Agulhas_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  <section><h2>Other parks in Western Cape</h2><ul class="others"><li><a href="bontebok-national-park.html">Bontebok National Park</a></li><li><a href="garden-route-national-park.html">Garden Route National Park</a></li><li><a href="karoo-national-park.html">Karoo National Park</a></li><li><a href="table-mountain-national-park.html">Table Mountain National Park</a></li><li><a href="tankwa-karoo-national-park.html">Tankwa Karoo National Park</a></li><li><a href="west-coast-national-park.html">West Coast National Park</a></li></ul></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const NAME = "Agulhas National Park";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Park boundary: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026)');
+fetch('../data/parks.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>
