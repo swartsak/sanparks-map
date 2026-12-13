@@ -88,6 +88,11 @@
   .hide-pass-labels .lbl-pass { display: none; }
   .hide-passes .pass-icon, .hide-passes .lbl-pass { display: none; }
   .leaflet-popup-content a.pass-more { color: #8a2a1b; }
+  .lbl-pad { color: #6b4e00; font-size: 12px; }
+  .hide-pad-labels .lbl-pad { display: none; }
+  .leaflet-popup-content a.pad-more { color: #8a6400; }
+  .leaflet-popup-content .pad-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .leaflet-popup-content .pad-src { font-size: 12px; color: #888; margin-top: 6px; max-width: 260px; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
     #side { width: 100%; height: 38%; border-right: none; border-top: 1px solid #ddd; }
@@ -146,12 +151,12 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes'].map(get))
-  .then(([prov, riv, parks, cities, abRes, abLod, passes]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes', 'padstalle'].map(get))
+  .then(([prov, riv, parks, cities, abRes, abLod, passes, pads]) => {
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
@@ -261,14 +266,41 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   });
   const allPasses = passLayer.getLayers();
 
+  // Padstalle (farm stalls): bigger dot = named in more 'best farm stall' lists; hollow = town centre, not the stall
+  const padLayer = L.geoJSON(pads, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties, shop = p.type === 'farm shop';
+      const m = L.circleMarker(ll, {
+        radius: p.mentions >= 5 ? 6.5 : p.mentions >= 2 ? 5 : 3.8,
+        color: '#6b4e00', weight: 1.2, dashArray: p.approx ? '2 2' : null,
+        fillColor: shop ? '#e6cf86' : '#d4a017', fillOpacity: p.approx ? 0 : 1 });
+      const rows = [
+        ['Type', shop ? 'Farm shop' : 'Farm stall'],
+        ['Town', p.town], ['Province', p.province],
+        ['Phone', p.phone && `<a href="tel:${escH(p.phone.replace(/[^+0-9]/g, ''))}">${escH(p.phone)}</a>`],
+        ['Hours', p.hours && escH(p.hours)]
+      ].filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${k === 'Phone' || k === 'Hours' ? v : escH(v)}</td></tr>`).join('');
+      m.bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>
+        ${p.mentions ? `<div class="pad-note">Named in ${p.mentions} &lsquo;best farm stall&rsquo; list${p.mentions > 1 ? 's' : ''}</div>` : ''}
+        ${p.approx ? '<div class="pad-note">Approximate location: town centre</div>' : ''}
+        ${p.link ? `<a class="more pad-more" href="${escH(p.link)}" target="_blank" rel="noopener">More about this stall &rarr;</a><br>` : ''}
+        ${p.osm ? `<a class="more pad-more" href="${escH(p.osm)}" target="_blank" rel="noopener">On OpenStreetMap &rarr;</a>` : ''}
+        <div class="pad-src">Sources: ${escH(p.sources)}</div>`, { maxWidth: 300 });
+      m.bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [6, 0], className: 'lbl lbl-pad' });
+      return m;
+    }
+  });
+  const allPads = padLayer.getLayers();
+
   const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
   const allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
 
-  [provinces, rivers, parkLayer, abLayer, passLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
+  [provinces, rivers, parkLayer, abLayer, passLayer, padLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
     'Provinces': provinces, 'Rivers': rivers, 'SANParks': parkLayer, 'Cities': cityLayer,
     '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer,
-    'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer
+    'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
+    'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
   }, { collapsed: true }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
 
@@ -279,6 +311,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     el.classList.toggle('hide-lodge-labels', map.getZoom() < 11);
     el.classList.toggle('hide-pass-labels', map.getZoom() < 10);
     el.classList.toggle('hide-passes', map.getZoom() < 6.5);
+    el.classList.toggle('hide-pad-labels', map.getZoom() < 10);
   };
   map.on('zoomend', toggleLabels); toggleLabels();
 
@@ -335,6 +368,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     keep(abLayer, allAb, p => inProv(p.name));
     keep(lodgeLayer, allLodges, p => !name || (resProv[p.reserve] || '').split(';').includes(name));
     keep(passLayer, allPasses, p => !name || p.province === name);
+    keep(padLayer, allPads, p => !name || p.province === name);
     keep(cityLayer, allCities, p => !name || p.province === name);
     keep(provinces, allProvs, p => !name || p.name === name);
     filterList();
