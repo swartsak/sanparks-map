@@ -1,0 +1,16 @@
+{
+"type": "FeatureCollection",
+"name": "SELECT",
+"xy_coordinate_resolution": 0.0001,
+"features": [
+{"type":"Feature","properties":{"name":"Mbombela"},"geometry":{"type":"Point","coordinates":[30.98,-25.4696]}},
+{"type":"Feature","properties":{"name":"Kimberley"},"geometry":{"type":"Point","coordinates":[24.77,-28.7468]}},
+{"type":"Feature","properties":{"name":"Rustenburg"},"geometry":{"type":"Point","coordinates":[27.24,-25.65]}},
+{"type":"Feature","properties":{"name":"Polokwane"},"geometry":{"type":"Point","coordinates":[29.45,-23.89]}},
+{"type":"Feature","properties":{"name":"Bloemfontein"},"geometry":{"type":"Point","coordinates":[26.2299,-29.12]}},
+{"type":"Feature","properties":{"name":"Gqeberha"},"geometry":{"type":"Point","coordinates":[25.5981,-33.9681]}},
+{"type":"Feature","properties":{"name":"Durban"},"geometry":{"type":"Point","coordinates":[31.0109,-29.8607]}},
+{"type":"Feature","properties":{"name":"Johannesburg"},"geometry":{"type":"Point","coordinates":[28.0281,-26.1681]}},
+{"type":"Feature","properties":{"name":"Cape Town"},"geometry":{"type":"Point","coordinates":[18.433,-33.9181]}}
+]
+}
