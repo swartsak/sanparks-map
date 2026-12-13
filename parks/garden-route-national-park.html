@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="park.css">
 </head>
-<body>
+<body data-place="Garden Route National Park">
 <nav><a href="../index.html#">&larr; Back to map</a></nav>
 <main>
   <h1>Garden Route National Park</h1>
@@ -23,12 +23,16 @@
     <div><dt>Province</dt><dd>Western Cape, Eastern Cape</dd></div>
     <div><dt>Realm</dt><dd>Coastal</dd></div>
   </dl>
+  <section id="plan"></section>
   <section><h2>About</h2><p>The Garden Route National Park is a national park in the Garden Route region of the Western Cape and Eastern Cape provinces in South Africa. It is a coastal reserve well known for its indigenous forests, dramatic coastline, and the Otter Trail. It was established on 6 March 2009 by amalgamating the existing Tsitsikamma and Wilderness National Parks, the Knysna National Lake Area, and various other areas of state-owned land.</p><p>The park covers about 1,210 km2 (470 sq mi) of land; of this, about 685 km2 (264 sq mi) was already part of the predecessor national parks. The park includes a continuous complex of approximately 605 km2 (234 sq mi) of indigenous forest.</p><p>The Garden Route National Park (Tsitsikamma, Knysna and Wilderness Sections) has a pleasant, temperate climate; it is unique in Africa as the only area in which rainfall occurs throughout the year.</p>
   <p class="src">From <a href="https://en.wikipedia.org/wiki/Garden_Route_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
   <section><h2>Map</h2><div id="map"></div></section>
   <section><h2>Other parks in Western Cape and Eastern Cape</h2><ul class="others"><li><a href="addo-elephant-national-park.html">Addo Elephant National Park</a></li><li><a href="agulhas-national-park.html">Agulhas National Park</a></li><li><a href="bontebok-national-park.html">Bontebok National Park</a></li><li><a href="camdeboo-national-park.html">Camdeboo National Park</a></li><li><a href="karoo-national-park.html">Karoo National Park</a></li><li><a href="mountain-zebra-national-park.html">Mountain Zebra National Park</a></li><li><a href="table-mountain-national-park.html">Table Mountain National Park</a></li><li><a href="tankwa-karoo-national-park.html">Tankwa Karoo National Park</a></li><li><a href="west-coast-national-park.html">West Coast National Park</a></li></ul></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
 <script>
 const NAME = "Garden Route National Park";
 const map = L.map('map', { scrollWheelZoom: false });

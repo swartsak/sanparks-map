@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="park.css">
 </head>
-<body>
+<body data-place="Tankwa Karoo National Park">
 <nav><a href="../index.html#">&larr; Back to map</a></nav>
 <main>
   <h1>Tankwa Karoo National Park</h1>
@@ -23,12 +23,16 @@
     <div><dt>Province</dt><dd>Western Cape, Northern Cape</dd></div>
     <div><dt>Realm</dt><dd>Terrestrial</dd></div>
   </dl>
+  <section id="plan"></section>
   <section><h2>About</h2><p>Tankwa Karoo National Park is a national park in South Africa. The park lies about 70 km west of Sutherland and along the border of the Northern Cape and Western Cape in Succulent Karoo habitat; a biodiversity hotspot and one of the most arid regions of South Africa. </p><p>Before the park&#x27;s proclamation, the only protected area of Succulent Karoo was the 2 square kilometre patch of the Gamkaberg Nature Reserve. Succulent Karoo has, together with the Cape Floral Kingdom, been declared a biodiversity hotspot by Conservation International.</p>
   <p class="src">From <a href="https://en.wikipedia.org/wiki/Tankwa_Karoo_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
   <section><h2>Map</h2><div id="map"></div></section>
   <section><h2>Other parks in Western Cape and Northern Cape</h2><ul class="others"><li><a href="agulhas-national-park.html">Agulhas National Park</a></li><li><a href="augrabies-falls-national-park.html">Augrabies Falls National Park</a></li><li><a href="bontebok-national-park.html">Bontebok National Park</a></li><li><a href="garden-route-national-park.html">Garden Route National Park</a></li><li><a href="karoo-national-park.html">Karoo National Park</a></li><li><a href="kgalagadi-transfrontier-park.html">Kgalagadi Transfrontier Park</a></li><li><a href="meerkat-national-park.html">Meerkat National Park</a></li><li><a href="mokala-national-park.html">Mokala National Park</a></li><li><a href="namaqua-national-park.html">Namaqua National Park</a></li><li><a href="table-mountain-national-park.html">Table Mountain National Park</a></li><li><a href="west-coast-national-park.html">West Coast National Park</a></li><li><a href="ai-ais-richtersveld-transfrontier-park.html">|Ai-|Ais/Richtersveld Transfrontier Park</a></li></ul></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
 <script>
 const NAME = "Tankwa Karoo National Park";
 const map = L.map('map', { scrollWheelZoom: false });

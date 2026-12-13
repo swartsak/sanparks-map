@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="park.css">
 </head>
-<body>
+<body data-place="Camdeboo National Park">
 <nav><a href="../index.html#Eastern Cape">&larr; Back to map</a></nav>
 <main>
   <h1>Camdeboo National Park</h1>
@@ -23,12 +23,16 @@
     <div><dt>Province</dt><dd>Eastern Cape</dd></div>
     <div><dt>Realm</dt><dd>Terrestrial</dd></div>
   </dl>
+  <section id="plan"></section>
   <section><h2>About</h2><p>The Camdeboo National Park is located in the Karoo and almost completely surrounds the Eastern Cape town of Graaff-Reinet. It contains the Nqweba Dam.</p><p>The park is located on the southern foothills of the Sneeuberg Mountain ranges, with an elevation of between 740 and 1480 metres above sea level.</p><p>Camdeboo National Park was proclaimed as South Africa&#x27;s 22nd National Park under the management of South African National Parks on Sunday 30 October 2005. It covers an area of 194 square kilometres.</p>
   <p class="src">From <a href="https://en.wikipedia.org/wiki/Camdeboo_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
   <section><h2>Map</h2><div id="map"></div></section>
   <section><h2>Other parks in Eastern Cape</h2><ul class="others"><li><a href="addo-elephant-national-park.html">Addo Elephant National Park</a></li><li><a href="garden-route-national-park.html">Garden Route National Park</a></li><li><a href="mountain-zebra-national-park.html">Mountain Zebra National Park</a></li></ul></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
 <script>
 const NAME = "Camdeboo National Park";
 const map = L.map('map', { scrollWheelZoom: false });

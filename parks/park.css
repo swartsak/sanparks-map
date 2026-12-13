@@ -16,3 +16,8 @@ h2 { margin: 32px 0 8px; font-size: 21px; }
 .src { font-size: 14px; color: #777; }
 #map { height: 460px; border-radius: 4px; border: 1px solid #ccc; }
 .others { padding-left: 20px; margin: 0; }
+h3 { margin: 18px 0 6px; font-size: 17px; }
+.muted { color: #777; font-size: 15px; }
+#plan .notes { list-style: none; padding: 0; margin: 0 0 10px; }
+#plan .notes li { background: #fff; border: 1px solid #e2ded5; border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; }
+#plan textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 6px; display: block; }

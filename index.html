@@ -47,6 +47,34 @@
   .leaflet-popup-content a.ab-more { color: var(--ab); }
   .leaflet-popup-content ul { margin: 4px 0 0; padding-left: 18px; }
   .hide-park-labels .lbl-park, .hide-park-labels .lbl-ab { display: none; }
+  #account { padding: 2px 16px 4px; font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 30px; }
+  #tabs { display: flex; margin: 4px 16px 0; border-bottom: 1px solid #ddd; }
+  #tabs button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; padding: 6px; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+  #tabs button.on { color: var(--park); border-bottom-color: var(--park); }
+  .pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .pane[hidden] { display: none; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #fff; border-radius: 9px; padding: 0 7px; margin-left: 6px; vertical-align: 2px; }
+  #trip-bar { padding: 10px 16px 6px; }
+  #trip-list { list-style: none; margin: 0; padding: 0 0 8px; overflow-y: auto; flex: 1; }
+  #trip-list li { padding: 8px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+  #trip-list li:hover, #trip-list li.active { background: #eef3ea; }
+  #trip-list .tn { font-weight: 600; font-size: 16px; }
+  #trip-list .td { font-size: 14px; color: var(--ink); }
+  #trip-list .tp { font-size: 13px; color: var(--muted); }
+  #trip-list .tb { font-size: 12px; color: #888; margin-top: 2px; }
+  #trip-list .te { margin-top: 6px; }
+  #trip-form { padding: 10px 16px; overflow-y: auto; flex: 1; }
+  #trip-form[hidden] { display: none; }
+  #trip-form label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
+  #trip-form input[type=text], #trip-form input[type=date] { width: 100%; padding: 6px 8px; font: inherit; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; }
+  #trip-form .dates { display: flex; gap: 8px; }
+  #trip-form .dates > div { flex: 1; }
+  #trip-form .places { max-height: 260px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; }
+  #trip-form .places label { display: flex; gap: 6px; align-items: center; color: var(--ink); font-size: 14px; margin: 3px 0; cursor: pointer; }
+  #trip-form .row { display: flex; gap: 8px; margin-top: 12px; }
+  #trip-form .row .del { margin-left: auto; border-color: #b00020; color: #b00020; background: #fff; }
+  .legend { background: #fff; padding: 6px 10px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.2); font-size: 13px; line-height: 1.6; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
   .hide-lodge-labels .lbl-lodge { display: none; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
@@ -60,15 +88,34 @@
     <h1>SANParks</h1>
     <p>21 national parks and 2 &amp;Beyond reserves</p>
   </header>
-  <select id="province" aria-label="Province">
-    <option value="">All of South Africa</option>
-  </select>
-  <input id="search" type="search" aria-label="Search parks">
-  <ul id="list"></ul>
+  <div id="account"></div>
+  <div id="tabs" hidden><button data-tab="places" class="on">Places</button><button data-tab="trips">Trips</button></div>
+  <div class="pane" id="places">
+    <select id="province" aria-label="Province">
+      <option value="">All of South Africa</option>
+    </select>
+    <input id="search" type="search" aria-label="Search parks">
+    <ul id="list"></ul>
+  </div>
+  <div class="pane" id="trips" hidden>
+    <div id="trip-bar"><button id="new-trip" class="pl-btn small">New trip</button></div>
+    <ul id="trip-list"></ul>
+    <form id="trip-form" hidden>
+      <label for="t-name">Trip name</label><input id="t-name" type="text" required>
+      <div class="dates">
+        <div><label for="t-start">Start</label><input id="t-start" type="date"></div>
+        <div><label for="t-end">End</label><input id="t-end" type="date"></div>
+      </div>
+      <label>Places</label><div class="places"></div>
+      <div class="row"><button class="pl-btn">Save</button><button type="button" class="pl-btn ghost cancel">Cancel</button><button type="button" class="pl-btn ghost del">Delete</button></div>
+    </form>
+  </div>
 </aside>
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/planner.js"></script>
 <script>
 const SA = [[-35.2, 16.3], [-22.0, 33.0]];
 const map = L.map('map', { zoomSnap: 0.25, minZoom: 4, maxZoom: 16 }).fitBounds(SA);
@@ -116,12 +163,26 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const fmt = n => Number(n).toLocaleString('en-ZA');
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const byName = {};
+  // Planner: colour places by status, outline places in the selected trip
+  let selectedTrip = null;
+  const styleFor = (name, base) => {
+    const s = { ...base }, st = Planner.state.status[name];
+    if (st) { const S = Planner.STATUSES[st.status]; s.color = S.color; s.fillColor = S.fill; s.fillOpacity = 0.6; }
+    if (selectedTrip && selectedTrip.places.includes(name)) { s.weight = 3.5; s.color = '#111'; }
+    return s;
+  };
+  const withPopup = (l, html) => {
+    l.popupFn = () => html() + Planner.statusHTML(l.feature.properties.name);
+    l.bindPopup(l.popupFn);
+    l.on('popupopen', () => { openLayer = l; Planner.bindStatus(l.getPopup().getElement()); });
+  };
+  let openLayer = null;
   const parkLayer = L.geoJSON(parks, {
-    style: parkStyle,
+    style: f => styleFor(f.properties.name, parkStyle),
     onEachFeature: (f, l) => {
       const p = f.properties;
       byName[p.name] = l;
-      l.bindPopup(`<b>${p.name}</b><table>
+      withPopup(l, () => `<b>${p.name}</b><table>
         <tr><td>Proclaimed</td><td>${p.year || '–'}</td></tr>
         <tr><td>Area</td><td>${fmt(p.area_km2)} km²</td></tr>
         <tr><td>Realm</td><td>${p.realm}</td></tr></table>
@@ -142,12 +203,12 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   // &Beyond reserves and lodges
   const abStyle = { color: '#a0521d', weight: 1.4, fillColor: 'rgb(200,120,40)', fillOpacity: 0.45 };
   const abLayer = L.geoJSON(abRes, {
-    style: abStyle,
+    style: f => styleFor(f.properties.name, abStyle),
     onEachFeature: (f, l) => {
       const p = f.properties;
       byName[p.name] = l;
       const lodges = (p.lodges || '').split(';').filter(Boolean);
-      l.bindPopup(`<b>${p.name}</b><table>
+      withPopup(l, () => `<b>${p.name}</b><table>
         <tr><td>Operator</td><td>&amp;Beyond</td></tr>
         <tr><td>Area</td><td>${fmt(p.stated_ha)} ha</td></tr>
         <tr><td>Province</td><td>${p.provinces.split(';').join(', ')}</td></tr></table>
@@ -194,7 +255,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     li.dataset.name = p.name;
     li.dataset.kind = kind;
     if (kind === 'ab') li.className = 'ab';
-    li.innerHTML = `${p.name}<small>${sub}</small>`;
+    li.innerHTML = `<span class="nm">${p.name}</span><span class="st"></span><small>${sub}</small>`;
     li.onclick = () => { const l = byName[p.name]; map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
     list.appendChild(li);
   };
@@ -257,6 +318,121 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     mask.setLatLngs([world, ...holes]).addTo(map);
     map.flyToBounds(provByName[name].getBounds(), { padding: [30, 30] });
   }
+
+  // ---------------- Trip planner ----------------
+  const placeNames = [...parks.features, ...abRes.features].map(f => f.properties.name);
+  const restyle = () => { parkLayer.eachLayer(l => parkLayer.resetStyle(l)); abLayer.eachLayer(l => abLayer.resetStyle(l)); };
+  const legend = L.control({ position: 'bottomleft' });
+  legend.onAdd = () => {
+    const d = L.DomUtil.create('div', 'legend');
+    d.innerHTML = Object.values(Planner.STATUSES).map(s => `<div><i style="background:${s.fill}"></i>${s.label}</div>`).join('');
+    return d;
+  };
+  const account = document.getElementById('account');
+  const tabs = document.getElementById('tabs');
+  const showTab = t => {
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    document.getElementById('places').hidden = t !== 'places';
+    document.getElementById('trips').hidden = t !== 'trips';
+    if (t === 'places') selectTrip(null);
+  };
+  tabs.querySelectorAll('button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+  // Trips
+  let trips = [];
+  const tripList = document.getElementById('trip-list'), form = document.getElementById('trip-form');
+  const tripBar = document.getElementById('trip-bar');
+  async function loadTrips() {
+    const { data, error } = await Planner.db.from('trips').select('*').order('start_date', { nullsFirst: false });
+    if (error) return;
+    trips = data;
+    renderTrips();
+  }
+  function renderTrips() {
+    const e = Planner.esc;
+    tripList.innerHTML = trips.length ? '' : '<li class="tp" style="cursor:default">No trips yet.</li>';
+    trips.forEach(t => {
+      const li = document.createElement('li');
+      li.classList.toggle('active', selectedTrip?.id === t.id);
+      const by = t.updated_at && t.updated_at !== t.created_at && t.updated_by_name
+        ? `Added by ${e(t.created_by_name)} · edited by ${e(t.updated_by_name)}, ${Planner.when(t.updated_at)}`
+        : `Added by ${e(t.created_by_name)}, ${Planner.when(t.created_at)}`;
+      li.innerHTML = `<div class="tn">${e(t.name)}</div>
+        <div class="td">${Planner.dateRange(t.start_date, t.end_date)}</div>
+        <div class="tp">${t.places.map(e).join(' · ')}</div>
+        <div class="tb">${by}</div>
+        ${selectedTrip?.id === t.id ? '<div class="te"><button class="pl-btn ghost small">Edit trip</button></div>' : ''}`;
+      li.onclick = () => selectTrip(selectedTrip?.id === t.id ? null : t);
+      const eb = li.querySelector('.te button');
+      if (eb) eb.onclick = ev => { ev.stopPropagation(); editTrip(t); };
+      tripList.appendChild(li);
+    });
+  }
+  function selectTrip(t) {
+    selectedTrip = t;
+    restyle(); renderTrips();
+    if (t && t.places.length) {
+      const b = L.latLngBounds([]);
+      t.places.forEach(n => byName[n] && b.extend(byName[n].getBounds()));
+      if (b.isValid()) map.flyToBounds(b, { padding: [50, 50], maxZoom: 10 });
+    }
+  }
+  let editing = null;
+  function editTrip(t) {
+    editing = t;
+    form.querySelector('#t-name').value = t?.name || '';
+    form.querySelector('#t-start').value = t?.start_date || '';
+    form.querySelector('#t-end').value = t?.end_date || '';
+    form.querySelector('.places').innerHTML = placeNames.slice().sort().map(n =>
+      `<label><input type="checkbox" value="${Planner.esc(n)}" ${t?.places.includes(n) ? 'checked' : ''}>${Planner.esc(n)}</label>`).join('');
+    form.querySelector('.del').hidden = !t;
+    form.hidden = false; tripList.hidden = true; tripBar.hidden = true;
+    form.querySelector('#t-name').focus();
+  }
+  const closeForm = () => { form.hidden = true; tripList.hidden = false; tripBar.hidden = false; editing = null; };
+  document.getElementById('new-trip').onclick = () => editTrip(null);
+  form.querySelector('.cancel').onclick = closeForm;
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const row = {
+      name: form.querySelector('#t-name').value.trim(),
+      start_date: form.querySelector('#t-start').value || null,
+      end_date: form.querySelector('#t-end').value || null,
+      places: [...form.querySelectorAll('.places input:checked')].map(i => i.value)
+    };
+    const q = editing ? Planner.db.from('trips').update(row).eq('id', editing.id).select().single()
+                      : Planner.db.from('trips').insert(row).select().single();
+    const { data, error } = await q;
+    if (error) return alert('Could not save: ' + error.message);
+    closeForm(); await loadTrips(); selectTrip(trips.find(t => t.id === data.id));
+  };
+  form.querySelector('.del').onclick = async () => {
+    if (!editing || !confirm(`Delete the trip "${editing.name}"?`)) return;
+    const { error } = await Planner.db.from('trips').delete().eq('id', editing.id);
+    if (error) return alert('Could not delete: ' + error.message);
+    closeForm(); selectedTrip = null; await loadTrips(); restyle();
+  };
+  window.addEventListener('focus', () => { if (Planner.state.user && form.hidden) loadTrips(); });
+  Planner.onChange(st => {
+    if (st.user) {
+      account.innerHTML = `<span>Logged in as <b>${Planner.esc(st.name)}</b></span><button class="pl-btn ghost small">Log out</button>`;
+      account.querySelector('button').onclick = Planner.logout;
+      tabs.hidden = false;
+      legend.addTo(map);
+      loadTrips();
+    } else {
+      account.innerHTML = `<span>Planning a trip?</span><button class="pl-btn small">Log in</button>`;
+      account.querySelector('button').onclick = Planner.login;
+      tabs.hidden = true; showTab('places'); legend.remove(); trips = [];
+    }
+    list.querySelectorAll('li[data-name]').forEach(li => {
+      const s = st.status[li.dataset.name], S = s && Planner.STATUSES[s.status];
+      li.querySelector('.st').innerHTML = S ? `<span class="chip" style="background:${S.color}">${S.label}</span>` : '';
+    });
+    restyle();
+    if (openLayer && openLayer.isPopupOpen()) { openLayer.setPopupContent(openLayer.popupFn()); Planner.bindStatus(openLayer.getPopup().getElement()); }
+  });
+
 });
 </script>
 </body>

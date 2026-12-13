@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="park.css">
 </head>
-<body>
+<body data-place="Groenkloof National Park">
 <nav><a href="../index.html#Gauteng">&larr; Back to map</a></nav>
 <main>
   <h1>Groenkloof National Park</h1>
@@ -22,11 +22,15 @@
     <div><dt>Province</dt><dd>Gauteng</dd></div>
     <div><dt>Realm</dt><dd>Terrestrial</dd></div>
   </dl>
+  <section id="plan"></section>
   
   <section><h2>Map</h2><div id="map"></div></section>
   
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
 <script>
 const NAME = "Groenkloof National Park";
 const map = L.map('map', { scrollWheelZoom: false });

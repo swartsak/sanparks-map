@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="park.css">
 </head>
-<body>
+<body data-place="Table Mountain National Park">
 <nav><a href="../index.html#Western Cape">&larr; Back to map</a></nav>
 <main>
   <h1>Table Mountain National Park</h1>
@@ -23,12 +23,16 @@
     <div><dt>Province</dt><dd>Western Cape</dd></div>
     <div><dt>Realm</dt><dd>Terrestrial</dd></div>
   </dl>
+  <section id="plan"></section>
   <section><h2>About</h2><p>Table Mountain National Park, previously known as the Cape Peninsula National Park, is a national park in Cape Town, South Africa, proclaimed on 29 May 1998, for the purpose of protecting the natural environment of the Table Mountain chain, and in particular the rare fynbos vegetation.</p><p>The park contains two well-known landmarks, Table Mountain, for which the park is named, and the Cape of Good Hope, the most southwestern extremity of Africa. The park is managed by South African National Parks (SANParks), and is included as part of the UNESCO Cape Floral Region World Heritage Site.</p>
   <p class="src">From <a href="https://en.wikipedia.org/wiki/Table_Mountain_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
   <section><h2>Map</h2><div id="map"></div></section>
   <section><h2>Other parks in Western Cape</h2><ul class="others"><li><a href="agulhas-national-park.html">Agulhas National Park</a></li><li><a href="bontebok-national-park.html">Bontebok National Park</a></li><li><a href="garden-route-national-park.html">Garden Route National Park</a></li><li><a href="karoo-national-park.html">Karoo National Park</a></li><li><a href="tankwa-karoo-national-park.html">Tankwa Karoo National Park</a></li><li><a href="west-coast-national-park.html">West Coast National Park</a></li></ul></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
 <script>
 const NAME = "Table Mountain National Park";
 const map = L.map('map', { scrollWheelZoom: false });

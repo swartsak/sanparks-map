@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="park.css">
 </head>
-<body>
+<body data-place="Namaqua National Park">
 <nav><a href="../index.html#Northern Cape">&larr; Back to map</a></nav>
 <main>
   <h1>Namaqua National Park</h1>
@@ -23,12 +23,16 @@
     <div><dt>Province</dt><dd>Northern Cape</dd></div>
     <div><dt>Realm</dt><dd>Terrestrial</dd></div>
   </dl>
+  <section id="plan"></section>
   <section><h2>About</h2><p>Namaqua National Park is a South African national park situated on the edge of the Atlantic coast of Namaqualand (an area covering 440,000 km2 located within the semi-desert Succulent Karoo biome). This biome is a biodiversity hotspot with the largest concentration of succulent plants in the world. The park also has an arid environment with succulent plants. The park was created to protect its endemic flowers. During the spring, wildflowers bloom there in a spectacular fashion. The park&#x27;s main tourist attraction is this abundant spring bloom of brightly coloured wildflowers.</p><p>The park has an area of more than 1300 km2, and is approximately 495 km north of Cape Town and 22 km northwest of Kamieskroon.</p>
   <p class="src">From <a href="https://en.wikipedia.org/wiki/Namaqua_National_Park">Wikipedia</a> (CC BY-SA 4.0)</p></section>
   <section><h2>Map</h2><div id="map"></div></section>
   <section><h2>Other parks in Northern Cape</h2><ul class="others"><li><a href="augrabies-falls-national-park.html">Augrabies Falls National Park</a></li><li><a href="kgalagadi-transfrontier-park.html">Kgalagadi Transfrontier Park</a></li><li><a href="meerkat-national-park.html">Meerkat National Park</a></li><li><a href="mokala-national-park.html">Mokala National Park</a></li><li><a href="tankwa-karoo-national-park.html">Tankwa Karoo National Park</a></li><li><a href="ai-ais-richtersveld-transfrontier-park.html">|Ai-|Ais/Richtersveld Transfrontier Park</a></li></ul></section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
 <script>
 const NAME = "Namaqua National Park";
 const map = L.map('map', { scrollWheelZoom: false });
