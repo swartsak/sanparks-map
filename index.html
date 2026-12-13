@@ -18,6 +18,7 @@
   #side header { padding: 16px 16px 8px; }
   #side h1 { margin: 0; font-size: 20px; font-weight: 700; }
   #side p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+  #province { margin: 8px 16px 0; padding: 7px 8px; font: inherit; font-size: 15px; font-weight: 600; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
   #search { margin: 8px 16px; padding: 7px 10px; font: inherit; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; }
   #list { list-style: none; margin: 0; padding: 0 0 8px; overflow-y: auto; flex: 1; }
   #list li { padding: 6px 16px; font-size: 15px; cursor: pointer; }
@@ -48,6 +49,9 @@
     <h1>SANParks</h1>
     <p>21 national parks of South Africa</p>
   </header>
+  <select id="province" aria-label="Province">
+    <option value="">All of South Africa</option>
+  </select>
   <input id="search" type="search" aria-label="Search parks">
   <ul id="list"></ul>
 </aside>
@@ -77,11 +81,19 @@ const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
 Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, riv, parks, cities]) => {
 
+  const provByName = {};
   const provinces = L.geoJSON(prov, {
     style: { color: '#555', weight: 1, fillColor: '#f4f1ea', fillOpacity: 0, interactive: false },
-    onEachFeature: (f, l) => l.bindTooltip(f.properties.name, {
-      permanent: true, direction: 'center', className: 'lbl lbl-prov', interactive: false })
+    onEachFeature: (f, l) => {
+      provByName[f.properties.name] = l;
+      l.bindTooltip(f.properties.name, {
+        permanent: true, direction: 'center', className: 'lbl lbl-prov', interactive: false });
+    }
   });
+
+  // Mask that fades everything outside the selected province
+  map.createPane('mask').style.zIndex = 450;
+  const mask = L.polygon([], { pane: 'mask', stroke: false, fillColor: '#f4f1ea', fillOpacity: 0.88, interactive: false });
 
   const rivers = L.geoJSON(riv, {
     style: f => ({ color: '#3a7dc9', weight: f.properties.major ? 2.4 : 1.4, lineCap: 'round' }),
@@ -113,6 +125,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, ri
     pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 4.5, color: '#fff', weight: 1.2, fillColor: '#222', fillOpacity: 1 })
       .bindTooltip(f.properties.name, { permanent: true, direction: 'right', offset: [6, 0], className: 'lbl lbl-city' })
   });
+  const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
 
   [provinces, rivers, parkLayer, cityLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
@@ -137,10 +150,47 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities'].map(get)).then(([prov, ri
   function highlight(name) {
     list.querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.name === name));
   }
-  document.getElementById('search').addEventListener('input', e => {
-    const q = e.target.value.toLowerCase();
-    list.querySelectorAll('li').forEach(li => li.hidden = !li.dataset.name.toLowerCase().includes(q));
-  });
+  // Province view
+  let current = '';
+  const inProv = name => !current || (byName[name].feature.properties.provinces || '').split(';').includes(current);
+  const filterList = () => {
+    const q = document.getElementById('search').value.toLowerCase();
+    list.querySelectorAll('li').forEach(li => li.hidden = !li.dataset.name.toLowerCase().includes(q) || !inProv(li.dataset.name));
+  };
+  document.getElementById('search').addEventListener('input', filterList);
+
+  const sel = document.getElementById('province');
+  Object.keys(provByName).sort().forEach(n => sel.add(new Option(n, n)));
+  sel.addEventListener('change', () => showProvince(sel.value));
+  const start = decodeURIComponent(location.hash.slice(1));
+  if (provByName[start]) { sel.value = start; showProvince(start); }
+
+  function showProvince(name) {
+    current = name;
+    map.closePopup();
+    const keep = (group, layers, test) => layers.forEach(l => {
+      const on = test(l.feature.properties);
+      if (on && !group.hasLayer(l)) group.addLayer(l);
+      if (!on && group.hasLayer(l)) group.removeLayer(l);
+    });
+    keep(parkLayer, allParks, p => inProv(p.name));
+    keep(cityLayer, allCities, p => !name || p.province === name);
+    keep(provinces, allProvs, p => !name || p.name === name);
+    filterList();
+    const n = list.querySelectorAll('li:not([hidden])').length;
+    document.querySelector('#side p').textContent = !name ? '21 national parks of South Africa'
+      : n === 0 ? `No national parks in ${name}`
+      : `${n} national park${n > 1 ? 's' : ''} in ${name}`;
+    history.replaceState(null, '', name ? '#' + encodeURIComponent(name) : location.pathname);
+    if (!name) { map.removeLayer(mask); map.flyToBounds(SA); return; }
+    // World rectangle with the province cut out as holes
+    const world = [[-90, -360], [-90, 360], [90, 360], [90, -360]];
+    const geom = provByName[name].feature.geometry;
+    const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    const holes = polys.map(p => p[0].map(([x, y]) => [y, x]));
+    mask.setLatLngs([world, ...holes]).addTo(map);
+    map.flyToBounds(provByName[name].getBounds(), { padding: [30, 30] });
+  }
 });
 </script>
 </body>
