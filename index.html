@@ -48,6 +48,7 @@
   .leaflet-popup-content ul { margin: 4px 0 0; padding-left: 18px; }
   .hide-park-labels .lbl-park, .hide-park-labels .lbl-ab { display: none; }
   #account { padding: 2px 16px 4px; font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 30px; }
+  #tabs[hidden] { display: none; }
   #tabs { display: flex; margin: 4px 16px 0; border-bottom: 1px solid #ddd; }
   #tabs button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; padding: 6px; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
   #tabs button.on { color: var(--park); border-bottom-color: var(--park); }
@@ -82,6 +83,11 @@
   #tags li { font-size: 14px; padding: 2px 0; cursor: pointer; }
   #tags li:hover { color: var(--park); }
   .hide-lodge-labels .lbl-lodge { display: none; }
+  .pass-icon svg { display: block; overflow: visible; }
+  .lbl-pass { color: #444; font-size: 12px; }
+  .hide-pass-labels .lbl-pass { display: none; }
+  .hide-passes .pass-icon, .hide-passes .lbl-pass { display: none; }
+  .leaflet-popup-content a.pass-more { color: #8a2a1b; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
     #side { width: 100%; height: 38%; border-right: none; border-top: 1px solid #ddd; }
@@ -140,12 +146,12 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges'].map(get))
-  .then(([prov, riv, parks, cities, abRes, abLod]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes'].map(get))
+  .then(([prov, riv, parks, cities, abRes, abLod, passes]) => {
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
@@ -236,13 +242,33 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
       .bindTooltip(f.properties.name, { permanent: true, direction: 'right', offset: [7, 0], className: 'lbl lbl-lodge' })
   });
 
+  // Mountain passes: OpenStreetMap Carto saddle symbol, red = gravel / jeep track, black = tarred / concrete
+  const passColor = s => s.startsWith('Gravel') ? '#b3261e' : '#222';
+  const passIcon = {};
+  const iconFor = s => passIcon[s] ||= L.divIcon({ className: 'pass-icon', iconSize: [14, 14], iconAnchor: [7, 9],
+    html: `<svg width="14" height="14" viewBox="0 0 8 8"><path d="M0,3 0,8 8,8 8,3 4,5 z" fill="${passColor(s)}" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" paint-order="stroke"/></svg>` });
+  const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const passLayer = L.geoJSON(passes, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      return L.marker(ll, { icon: iconFor(p.surface), title: p.name, riseOnHover: true })
+        .bindPopup(`<b>${escH(p.name)}</b><table>
+          <tr><td>Surface</td><td>${escH(p.surface)}</td></tr>
+          <tr><td>Province</td><td>${escH(p.province || '–')}</td></tr></table>
+          <a class="more pass-more" href="${escH(p.url)}" target="_blank" rel="noopener">Read about this pass &rarr;</a>`)
+        .bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [6, -2], className: 'lbl lbl-pass' });
+    }
+  });
+  const allPasses = passLayer.getLayers();
+
   const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
   const allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
 
-  [provinces, rivers, parkLayer, abLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
+  [provinces, rivers, parkLayer, abLayer, passLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
     'Provinces': provinces, 'Rivers': rivers, 'SANParks': parkLayer, 'Cities': cityLayer,
-    '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer
+    '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer,
+    'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer
   }, { collapsed: true }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
 
@@ -251,6 +277,8 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     const el = document.getElementById('map');
     el.classList.toggle('hide-park-labels', map.getZoom() < 7);
     el.classList.toggle('hide-lodge-labels', map.getZoom() < 11);
+    el.classList.toggle('hide-pass-labels', map.getZoom() < 10);
+    el.classList.toggle('hide-passes', map.getZoom() < 6.5);
   };
   map.on('zoomend', toggleLabels); toggleLabels();
 
@@ -306,6 +334,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     keep(parkLayer, allParks, p => inProv(p.name));
     keep(abLayer, allAb, p => inProv(p.name));
     keep(lodgeLayer, allLodges, p => !name || (resProv[p.reserve] || '').split(';').includes(name));
+    keep(passLayer, allPasses, p => !name || p.province === name);
     keep(cityLayer, allCities, p => !name || p.province === name);
     keep(provinces, allProvs, p => !name || p.name === name);
     filterList();
