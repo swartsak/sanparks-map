@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gamkaberg Nature Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Gamkaberg Nature Reserve">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Gamkaberg Nature Reserve</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/1_Sunrise_at_Gamkaberg_Nature_Reserve.jpg/960px-1_Sunrise_at_Gamkaberg_Nature_Reserve.jpg" alt="Gamkaberg Nature Reserve">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:1_Sunrise_at_Gamkaberg_Nature_Reserve.jpg">Wikimedia Commons</a>, S Molteno, CC BY-SA 4.0</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Area</dt><dd>100 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R55</dd></div>
+    <div><dt>Phone</dt><dd>087 288 0373</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/Gamkaberg-Brochure-2026.pdf" target="_blank" rel="noopener">Brochure</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Gamkaberg is a mountain range on its own in the Klein Karoo. The reserve was made to save a small herd of Cape mountain zebra. There were only five in 1976 and there are now 40 to 50.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Take a short walk: Guarrie (0.7 km), Spekboom (1.3 km), Mousebird (2.5 km) or Pied Barbet (4.1 km)</li><li>Hike to the Overhang and back, 14.4 km</li><li>Hike the two-day Tierkloof trail, 24.8 km</li><li>Drive the Zebra Crossing 4x4 route, about 3 hours, up to the plateau</li><li>Climb at Tierkloof (traditional routes)</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R55, children aged 4 to 17 R35 per day</li><li><b>Hours:</b> 07:30–16:00</li><li><b>Getting there:</b> Follow the R62 through the Klein Karoo and turn right at the Gamkaberg sign. It is about 400 km from Cape Town</li><li><b>Staying over:</b> Xami, Sweetthorn, Fossil Ridge and Tierkloof eco-lodges; Ou Kraal; Stables; campsite</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li><li>Baboons raid for food. Keep doors and windows shut</li><li>Only eco-lodge guests may swim</li></ul></section>
+  <section><h2>Maps and guides</h2><ul class="others"><li><a href="https://www.capenature.co.za/uploads/files/Gamkaberg-Info-Sheet-03.09.2026.pdf" target="_blank" rel="noopener">Info sheet</a></li><li><a href="https://www.capenature.co.za/uploads/files/Gamkaberg-Survival-Guide-2026.pdf" target="_blank" rel="noopener">Survival guide (24 MB)</a></li><li><a href="https://www.capenature.co.za/uploads/files/Gamkaberg-Campsite-Map-2026.pdf" target="_blank" rel="noopener">Campsite map</a></li><li><a href="https://www.capenature.co.za/uploads/files/Reserves/Maps/Karoo-Birdlist.pdf" target="_blank" rel="noopener">Karoo bird list</a></li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/gamkaberg-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Gamkaberg Nature Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

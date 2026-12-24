@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Walker Bay Nature Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Walker Bay Nature Reserve">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Walker Bay Nature Reserve</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Coastline_of_Walker_Bay_%28South_Africa%29.jpg/960px-Coastline_of_Walker_Bay_%28South_Africa%29.jpg" alt="Walker Bay Nature Reserve">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Coastline_of_Walker_Bay_(South_Africa).jpg">Wikimedia Commons</a>, Olga Ernst, CC BY-SA 4.0</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Area</dt><dd>36 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R70</dd></div>
+    <div><dt>Phone</dt><dd>087 087 3841</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/Reserves/Maps/Walker-Bay-map-and-brochure.pdf" target="_blank" rel="noopener">Brochure</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Walker Bay is five stretches of coast between Hermanus and Die Dam, with more than 17 km of beach and limestone rock in the biggest one. It is one of the best places in the country to watch whales from land. People lived in Klipgat Cave 65 000 to 85 000 years ago.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Visit Klipgat Cave by the boardwalk from the De Kelders gate</li><li>Watch southern right whales in the bay</li><li>Drive the 4x4 fishing trail from the Stanford gate, 07:00–19:00, about 9 km to the last spot</li><li>Fish for galjoen, kabeljou and steenbras, with a permit</li><li>Look for African black oystercatchers in summer</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R70, children aged 4 to 17 R50 per day</li><li><b>Hours:</b> 07:00–19:00; office in Hermanus 07:30–16:00</li><li><b>Getting there:</b> Take the R43 past Hermanus. The gates are at Stanford, De Kelders and Uilkraalsmond, so phone to ask which one you need</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li><li>The road to Die Polle is closed because the dunes have moved</li><li>No dogs or fires on the fishing trail</li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/walker-bay-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Walker Bay Nature Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

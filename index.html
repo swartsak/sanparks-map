@@ -261,7 +261,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
       l.bindPopup(`<b>${p.name}</b><table>
         <tr><td>Manager</td><td>CapeNature</td></tr>
         <tr><td>Area</td><td>${fmt(p.area_km2)} km²</td></tr></table>
-        ${p.website ? `<a class="more" href="${p.website}" target="_blank" rel="noopener">CapeNature website &rarr;</a>` : ''}`);
+        ${p.website ? `<a class="more" href="parks/${slug(p.name)}.html">More info &rarr;</a>` : ''}`);
       l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-cn', interactive: false });
       l.on({
         mouseover: () => l.setStyle({ weight: 2.2, fillOpacity: 0.7 }),

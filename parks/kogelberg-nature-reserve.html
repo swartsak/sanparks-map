@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kogelberg Nature Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Kogelberg Nature Reserve">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Kogelberg Nature Reserve</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Kogelberg_Biosphere_Reserve_-_city_of_Cape_Town.JPG/960px-Kogelberg_Biosphere_Reserve_-_city_of_Cape_Town.JPG" alt="Kogelberg Nature Reserve">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Kogelberg_Biosphere_Reserve_-_city_of_Cape_Town.JPG">Wikimedia Commons</a>, Abu Shawka, CC0</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Area</dt><dd>202 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R65</dd></div>
+    <div><dt>Phone</dt><dd>087 288 0499</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Kogelberg-2025.pdf" target="_blank" rel="noopener">Brochure</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Kogelberg, near Kleinmond, is often called the heart of the Cape Floral Kingdom because its mountain fynbos is so rich and untouched. The Palmiet River runs through it. It is part of a World Heritage Site.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Walk along the Palmiet River, 10 km, and swim at the marked spots</li><li>Hike up Oudebosch gorge to Harold Porter Botanical Garden, 6 km one way</li><li>Walk the Rooisand boardwalk at the Bot River estuary, 5 km, to see birds and wild horses</li><li>Mountain bike the 22 km jeep track</li><li>Kayak the Palmiet&#x27;s white water with an outside operator</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R65, children aged 4 to 17 R45 per day</li><li><b>Hours:</b> 07:30–18:00 from April to August, 07:30–19:00 from September to March</li><li><b>Getting there:</b> Take the R44 coast road from Gordon&#x27;s Bay past Betty&#x27;s Bay. The sign is just before Kleinmond</li><li><b>Staying over:</b> Oudebosch eco cabins; Mbali Collection</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li><li>Wear closed shoes and keep away from the baboons</li></ul></section>
+  <section><h2>Maps and guides</h2><ul class="others"><li><a href="https://www.capenature.co.za/uploads/files/Kogelberg-Info-Sheet-2025.pdf" target="_blank" rel="noopener">Info sheet</a></li><li><a href="https://www.capenature.co.za/uploads/files/activities/Kogelberg-Bird-List.pdf" target="_blank" rel="noopener">Bird list</a></li><li><a href="https://www.capenature.co.za/uploads/files/Kogelberg-Cabins-Map.pdf" target="_blank" rel="noopener">Cabins map</a></li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/kogelberg-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Kogelberg Nature Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

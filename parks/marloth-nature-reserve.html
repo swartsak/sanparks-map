@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Marloth Nature Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Marloth Nature Reserve">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Marloth Nature Reserve</h1>
+  
+  <dl class="facts">
+    <div><dt>Area</dt><dd>112 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R55</dd></div>
+    <div><dt>Phone</dt><dd>087 087 3039</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/Reserves/CapeNature-Marloth-2025.pdf" target="_blank" rel="noopener">Brochure</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Marloth lies in the Langeberg mountains above Swellendam. Trails lead through indigenous forest to pools and waterfalls. It has 114 kinds of birds and is part of a World Heritage Site.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Walk to the Duiwelsbos waterfall, 2 km</li><li>Climb Twaalfuurkop, 12.4 km</li><li>Hike the Plaat loop (12 km) or the Appelsbos loop (21 km)</li><li>Hike the multi-day Swellendam trail, in groups of 3 to 10</li><li>Mountain bike or ride a horse on the plantation roads</li><li>Picnic at the entrance</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R55, children aged 4 to 17 R35 per day</li><li><b>Hours:</b> Office 07:00–16:00; day walks from sunrise to sunset</li><li><b>Getting there:</b> Turn off the N2 onto the R60 just past Swellendam and follow the signs</li><li><b>Staying over:</b> Suikerbekkie and Bushbuck cottages; four basic hikers&#x27; huts</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li></ul></section>
+  <section><h2>Maps and guides</h2><ul class="others"><li><a href="https://www.capenature.co.za/uploads/files/v2-Marloth-Infosheet-DEC_2022.pdf" target="_blank" rel="noopener">Info sheet</a></li><li><a href="https://www.capenature.co.za/uploads/files/Resources/Swellendam-Multiday-Hike-April-2024.pdf" target="_blank" rel="noopener">Swellendam multi-day hike</a></li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/marloth-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Marloth Nature Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

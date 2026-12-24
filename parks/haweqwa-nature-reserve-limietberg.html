@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Haweqwa Nature Reserve (Limietberg)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Haweqwa Nature Reserve (Limietberg)">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Haweqwa Nature Reserve (Limietberg)</h1>
+  
+  <dl class="facts">
+    <div><dt>Area</dt><dd>431 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R60</dd></div>
+    <div><dt>Phone</dt><dd>087 087 4145</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/new-Limietberg-Hiking-Trails-Map-10-08-2022.pdf" target="_blank" rel="noopener">Trail map</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>CapeNature calls this area Limietberg. It covers the Du Toitskloof Mountains near Paarl, from Franschhoek north to Voëlvlei Dam, and is part of a World Heritage Site. Its highest point is Du Toit&#x27;s Peak, at 1 996 m.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Hike Bobbejaans River (8 km), Happy Valley (9 km), Krom River (7 km), Eland River (7 km) or Rockhopper (8 km)</li><li>Picnic and swim in the Witte River pools at Tweede Tol. Only 120 day visitors</li><li>Fish in fresh water, with a permit</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R60, children aged 4 to 17 R40 per day</li><li><b>Hours:</b> 08:00–18:00</li><li><b>Getting there:</b> Tweede Tol is on Bainskloof Pass, past Wellington</li><li><b>Staying over:</b> Tweede Tol campsite. The entrance is only 3.4 m high</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li><li>Day visitors may not bring alcohol</li></ul></section>
+  <section><h2>Maps and guides</h2><ul class="others"><li><a href="https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Limietberg-2025.pdf" target="_blank" rel="noopener">Info sheet</a></li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/limietberg-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Haweqwa Nature Reserve (Limietberg)";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

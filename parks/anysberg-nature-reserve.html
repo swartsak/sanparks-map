@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Anysberg Nature Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Anysberg Nature Reserve">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Anysberg Nature Reserve</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Oryx_gazella_PICT1415.JPG/960px-Oryx_gazella_PICT1415.JPG" alt="Anysberg Nature Reserve">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Oryx_gazella_PICT1415.JPG">Wikimedia Commons</a>, Winfried Bruenken (Amrum), Public domain</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Area</dt><dd>808 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R55</dd></div>
+    <div><dt>Phone</dt><dd>087 087 3036</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/CapeNature-Anysberg-2025_2025-12-19-151613_anvf.pdf" target="_blank" rel="noopener">Brochure</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Anysberg lies in the dry Klein Karoo, between Ladismith, Laingsburg, Touwsrivier and Montagu. It became a reserve in 1990 and is part of a World Heritage Site. Three rivers cut through its mountains and plains. Cape mountain zebra, black-backed jackal and the rare riverine rabbit live here, with about 180 kinds of birds and San rock art.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Walk Landsekloof to the waterfall and back, 4.4 km</li><li>Mountain bike the Old School trail (7.5 km, easy) or Allemorgensfontein (49 km)</li><li>Swim</li><li>Hike the Tapfontein route, 21 km. It is closed to vehicles and bicycles because the road has washed away</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R55, children aged 4 to 17 R35 per day</li><li><b>Hours:</b> Gates open 24 hours; office 07:30–16:00</li><li><b>Getting there:</b> From Ladismith or Laingsburg use the Grand Canyon gate in the east. From Touwsrivier use Kruisrivier gate, and from Montagu use Spitskop gate over Ouberg Pass</li><li><b>Staying over:</b> Anysberg campsites; Tapfontein; Agama, Chameleon, Gecko, Leguaan and Seps cottages. Book cottages by phone</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li><li>You need a high-clearance vehicle</li><li>No phone signal and no firewood for sale</li></ul></section>
+  <section><h2>Maps and guides</h2><ul class="others"><li><a href="https://www.capenature.co.za/uploads/files/Reserves/Maps/Anysberg-map-and-brochure.pdf" target="_blank" rel="noopener">Map</a></li><li><a href="https://www.capenature.co.za/uploads/files/Reserves/Maps/Karoo-Birdlist.pdf" target="_blank" rel="noopener">Karoo bird list</a></li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/anysberg-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Anysberg Nature Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>
