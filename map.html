@@ -51,7 +51,10 @@
   .lbl-park { color: #2f5d23; font-size: 13px; font-style: italic; }
   .lbl-city { color: #222; font-size: 14px; font-weight: 600; }
   .lbl-light { color: #861a13; font-size: 12px; }
-  .hide-light-labels .lbl-light { display: none; }
+  .hide-light-labels .lbl-light, .hide-light-labels .lbl-heritage { display: none; }
+  .lbl-heritage { color: #5a3410; font-size: 12px; }
+  .heritage svg { display: block; }
+  .far .heritage svg { transform: scale(.7); }
   .lbl-mcsa { color: #1f3f78; font-size: 12px; }
   .hide-light-labels .lbl-mcsa { display: none; }
   .mcsa-hut img { display: block; width: 22px; height: 24px; }
@@ -186,12 +189,12 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure | CapeNature, provincial, private and marine reserves &copy; OpenStreetMap contributors | Lighthouses: Wikipedia (CC BY-SA 4.0), positions &copy; OSM | MCSA: Mountain Club of South Africa, some positions &copy; OSM | Ocean currents: NOAA Global Drifter Program, CC BY 4.0, averaged and simplified | Sea: Natural Earth | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure | CapeNature, provincial, private and marine reserves &copy; OpenStreetMap contributors | Lighthouses: Wikipedia (CC BY-SA 4.0), positions &copy; OSM | Heritage sites: SAHRA / SAHRIS (CC BY-SA 2.0 ZA) | MCSA: Mountain Club of South Africa, some positions &copy; OSM | Ocean currents: NOAA Global Drifter Program, CC BY 4.0, averaged and simplified | Sea: Natural Earth | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mountain-passes', 'padstalle', 'national-roads', 'capenature', 'lighthouses', 'mcsa', 'ocean', 'ocean-currents', 'protected-areas'].map(get))
-  .then(([prov, riv, parks, cities, abRes, passes, pads, nroads, cnRes, lights, mcsa, sea, flow, areas]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mountain-passes', 'padstalle', 'national-roads', 'capenature', 'lighthouses', 'mcsa', 'ocean', 'ocean-currents', 'protected-areas', 'heritage-sites'].map(get))
+  .then(([prov, riv, parks, cities, abRes, passes, pads, nroads, cnRes, lights, mcsa, sea, flow, areas, heritage]) => {
 
   // Sea and currents sit under everything else. The sea belongs to the plain base map, so it does not cover satellite images
   map.createPane('sea').style.zIndex = 250;
@@ -411,6 +414,22 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     }
   });
 
+  // National heritage sites listed by SAHRA
+  const HERITAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 15 5.2v1.6H1V5.2z" fill="#e2bb66" stroke="#3a1f0b" stroke-width="1" stroke-linejoin="round"/><path d="M3 7h2v5H3zM7 7h2v5H7zM11 7h2v5h-2z" fill="#fff" stroke="#3a1f0b" stroke-width=".8"/><path d="M1.2 12h13.6v2.6H1.2z" fill="#e2bb66" stroke="#3a1f0b" stroke-width="1" stroke-linejoin="round"/></svg>';
+  const heritageLayer = L.geoJSON(heritage, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      const rows = [['Declared', p.declared], ['Province', p.province]].map(([k, v]) => `<tr><td>${k}</td><td>${escH(v)}</td></tr>`).join('');
+      return L.marker(ll, { title: p.name, riseOnHover: true, zIndexOffset: 550,
+        icon: L.divIcon({ className: 'heritage', html: HERITAGE, iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8] }) })
+        .bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>${p.note ? `<div class="pad-note">${escH(p.note)}</div>` : ''}
+          ${p.page ? `<a class="more" href="${escH(p.page)}" target="_blank" rel="noopener">About this site (SAHRA) &rarr;</a><br>` : ''}
+          ${p.record ? `<a class="more" href="${escH(p.record)}" target="_blank" rel="noopener">Heritage record (SAHRIS) &rarr;</a>` : ''}`, { maxWidth: 300 })
+        .bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [8, 0], className: 'lbl lbl-heritage' });
+    }
+  });
+  const allHeritage = heritageLayer.getLayers();
+
   // Mountain Club of South Africa: flower = hut, solid = owned, hollow = open to climbers but not owned, dashed = approximate
   const mcsaNote = { hut: 'Hut', property: 'Property', venue: 'Climbing and hiking area' };
   const mcsaLayer = L.geoJSON(mcsa, {
@@ -496,7 +515,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     'Natural': { 'Ocean currents <span style="color:#b3261e">warm</span> / <span style="color:#1f567f">cold</span>': currents, 'Rivers': rivers, 'Biomes': biomes },
     'Anthropogenic': { 'Provinces': provinces, 'Cities': cityLayer, 'National roads': roadLayer },
     'Points of interest': {
-      'Mountain Club (MCSA)': mcsaLayer, 'Lighthouses': lightLayer,
+      'National heritage sites': heritageLayer, 'Mountain Club (MCSA)': mcsaLayer, 'Lighthouses': lightLayer,
       'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
       'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
     }
@@ -623,7 +642,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     declutter();
   }
   // Where labels overlap, keep only the most important one
-  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-sea', '.lbl-provincial', '.lbl-private', '.lbl-cn', '.lbl-marine', '.lbl-light', '.lbl-mcsa', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
+  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-sea', '.lbl-provincial', '.lbl-private', '.lbl-cn', '.lbl-marine', '.lbl-heritage', '.lbl-light', '.lbl-mcsa', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
   function declutter() {
     const kept = [], off = [], all = RANK.flatMap(c => [...map.getPane('mapPane').querySelectorAll(c)]);
     all.forEach(el => {
@@ -658,6 +677,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     keep(marineLayer, allMarine, p => inProv(p.name));
     keep(provincialLayer, allProvincial, p => inProv(p.name));
     keep(privateLayer, allPrivate, p => inProv(p.name));
+    keep(heritageLayer, allHeritage, p => !name || p.province === name);
     keep(lightLayer, allLights, p => !name || p.province === name);
     keep(mcsaLayer, allMcsa, p => inProv(p.name));
     keep(cityLayer, allCities, p => !name || p.province === name);
