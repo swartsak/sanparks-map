@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Noordkapperpunt Fish Traps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Noordkapperpunt Fish Traps">
+<nav><a class="plaque" href="../map.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Noordkapperpunt Fish Traps</h1>
+  <figure class="hero"><img src="https://upload.wikimedia.org/wikipedia/commons/0/03/Noordkapperpunt_Stone-Walled_Fish_Traps.jpg?utm_source=commons.wikimedia.org&amp;utm_campaign=imageinfo&amp;utm_content=thumbnail_unscaled" alt="The fish traps">
+  <figcaption>The fish traps. Photo: <a href="https://commons.wikimedia.org/wiki/File:Noordkapperpunt_Stone-Walled_Fish_Traps.jpg">Wikimedia Commons</a>, South African Heritage Resources Agency, CC BY-SA 2.5</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Declared</dt><dd>14 November 2014</dd></div>
+    <div><dt>Where</dt><dd>Still Bay</dd></div>
+    <div><dt>Province</dt><dd>Western Cape</dd></div>
+    <div class="link"><dt>SAHRA</dt><dd><a href="https://www.sahra.org.za/Wordpress/fish-traps/" target="_blank" rel="noopener">Site page</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Low stone walls on the shore that trap fish when the tide goes out. Nobody knows how old they are, but the method may be more than 2 000 years old. Local people still maintain and use them.</p></section>
+  <section><h2>Good to know</h2><ul class="others"><li>This way of fishing was once common along the southern Cape coast</li><li>Other traps along the coast have fallen apart</li><li>The traps lie in a marine protected area</li></ul>
+  <p class="src">Facts mostly from <a href="https://www.sahra.org.za/Wordpress/fish-traps/" target="_blank" rel="noopener">SAHRA</a>, read 24 December 2026.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Noordkapperpunt Fish Traps";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Position: &copy; OpenStreetMap contributors');
+fetch('../data/heritage-sites.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false }, pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 8 }) }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20], maxZoom: 13 });
+});
+</script>
+</body>
+</html>

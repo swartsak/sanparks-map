@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Wreck of the São José</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Wreck of the São José">
+<nav><a class="plaque" href="../map.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Wreck of the São José</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Clifton_Beachs.jpg/960px-Clifton_Beachs.jpg?utm_source=commons.wikimedia.org&amp;utm_campaign=imageinfo&amp;utm_content=thumbnail" alt="The beaches of Clifton. The wreck lies off Second Beach">
+  <figcaption>The beaches of Clifton. The wreck lies off Second Beach. Photo: <a href="https://commons.wikimedia.org/wiki/File:Clifton_Beachs.jpg">Wikimedia Commons</a>, SkyPixels, CC BY-SA 4.0</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Declared</dt><dd>16 November 2018</dd></div>
+    <div><dt>Where</dt><dd>Clifton Second Beach, Cape Town</dd></div>
+    <div><dt>Province</dt><dd>Western Cape</dd></div>
+    <div class="link"><dt>SAHRA</dt><dd><a href="https://www.sahra.org.za/sao-jose/" target="_blank" rel="noopener">Site page</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>A Portuguese slave ship that sank on 27 December 1794 on its way from Mozambique to Brazil. Of about 500 enslaved people on board, 212 drowned. Most of the survivors were sold in Cape Town.</p></section>
+  <section><h2>Good to know</h2><ul class="others"><li>The wreck lies under water, 125 m from the shore</li><li>It is the first known wreck of a ship that sank with enslaved people on board</li><li>It was one of the first ships to take people from East Africa into the Atlantic slave trade</li></ul>
+  <p class="src">Facts mostly from <a href="https://www.sahra.org.za/sao-jose/" target="_blank" rel="noopener">SAHRA</a>, read 24 December 2026.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Wreck of the S\u00e3o Jos\u00e9";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Position: Government Gazette 42037');
+fetch('../data/heritage-sites.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false }, pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 8 }) }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20], maxZoom: 13 });
+});
+</script>
+</body>
+</html>
