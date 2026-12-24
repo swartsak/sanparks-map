@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Stony Point Nature Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Stony Point Nature Reserve">
+<nav><a class="plaque" href="../index.html#Western Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Stony Point Nature Reserve</h1>
+  <figure class="hero"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Stony_Point_Penguin_Colony_-_panoramio.jpg/960px-Stony_Point_Penguin_Colony_-_panoramio.jpg" alt="Stony Point Nature Reserve">
+  <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Stony_Point_Penguin_Colony_-_panoramio.jpg">Wikimedia Commons</a>, Kevin Stroup, CC BY 3.0</figcaption></figure>
+  <dl class="facts">
+    <div><dt>Area</dt><dd>0.1 km²</dd></div>
+    <div><dt>Day visit</dt><dd>R45</dd></div>
+    <div><dt>Phone</dt><dd>087 087 3001</dd></div>
+    <div class="link"><dt>CapeNature</dt><dd><a href="https://www.capenature.co.za/uploads/files/Stony-Point_booklet_2022-03-28-133713_rfhd.pdf" target="_blank" rel="noopener">Booklet</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Stony Point in Betty&#x27;s Bay is home to a colony of African penguins, which you can see up close from a boardwalk. Bank, Cape, crowned and white-breasted cormorants also breed on the rocks. It lies on the site of the old Waaygat whaling station, and some of the ruins are still there.</p></section>
+  <section><h2>What to do</h2><ul class="others"><li>Watch the penguins from the boardwalk</li><li>Look for four kinds of cormorant, and dassies on the rocks</li><li>Watch for whales from the boardwalk</li><li>See what is left of the whaling station</li><li>Eat at the restaurant next to the reserve</li></ul></section>
+  <section><h2>Visiting</h2><ul class="others"><li><b>Fees:</b> Adults R45, children aged 4 to 17 R30 per day</li><li><b>Hours:</b> 08:00–16:30; last permits at 15:45</li><li><b>Getting there:</b> From Cape Town take the N2, then the R44 along the coast past Pringle Bay. In Betty&#x27;s Bay follow Porter Road, Crassula Avenue and Disa Road</li><li><b>Bookings:</b> 087 087 8250 or <a href="https://booking.capenature.co.za/" target="_blank" rel="noopener">online</a></li><li>No cash; cards only</li><li>No dogs, and do not touch or feed the birds</li></ul></section>
+  <section><h2>Maps and guides</h2><ul class="others"><li><a href="https://www.capenature.co.za/uploads/files/Info-Sheet-Day-Visitors-Stony-Point-2026_2026-07-29-091335_ojlt.pdf" target="_blank" rel="noopener">Info sheet</a></li></ul>
+  <p class="src">Facts from <a href="https://www.capenature.co.za/reserves/stony-point-nature-reserve" target="_blank" rel="noopener">CapeNature</a>, checked 24 December 2026. Fees and hours change, so check before you go.</p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Stony Point Nature Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/capenature.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>
