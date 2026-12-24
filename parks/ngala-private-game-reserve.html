@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ngala Private Game Reserve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Ngala Private Game Reserve">
+<nav><a class="plaque" href="../index.html#Mpumalanga">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Ngala Private Game Reserve</h1>
+  
+  <dl class="facts">
+    <div><dt>Operator</dt><dd>&amp;Beyond</dd></div>
+    <div><dt>Area</dt><dd>14 700 ha</dd></div>
+    <div><dt>Province</dt><dd>Mpumalanga</dd></div>
+    <div class="link"><dt>&amp;Beyond</dt><dd><a href="https://assets.andbeyond.com/image/upload/v1756993228/Collateral/Destination-Brochure-Ngala-Private-Game-Reserve-South-Africa.pdf" target="_blank" rel="noopener">Brochure</a></dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>About</h2><p>Ngala is a private game reserve with no fence between it and Kruger National Park, so animals move freely between the two. It has the Big Five and wild dogs.</p><p>Guests can walk in the reserve and go on game drives, including off the road. &amp;Beyond runs two places to stay here: Ngala Safari Lodge and Ngala Tented Camp.</p>
+  <p class="src">From <a href="https://www.andbeyond.com/our-lodges/africa/south-africa/kruger-national-park/ngala-private-game-reserve/">&amp;Beyond</a></p></section>
+  <section><h2>Map</h2><div id="map"></div></section>
+  <section><h2>National parks in Mpumalanga</h2><ul class="others"><li><a href="kruger-national-park.html">Kruger National Park</a></li></ul></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Ngala Private Game Reserve";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: traced from the &amp;Beyond brochure');
+fetch('../data/andbeyond-reserves.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>
