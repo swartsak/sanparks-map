@@ -18,10 +18,11 @@
   main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 60%; }
   .title { position: absolute; inset: 0 0 auto; padding: clamp(20px, 4.5vh, 56px) 20px 0; text-align: center; }
   h1 { margin: 0; font: 600 clamp(34px, min(6.4vw, 11vh), 116px)/1 var(--title); letter-spacing: .1em; margin-right: -.1em; color: var(--ivory); }
-  .go { position: absolute; inset: auto 0 clamp(26px, 3.6vh, 44px); text-align: center; }
-  .go a { display: inline-block; text-decoration: none; min-width: 210px; font-size: 18px; line-height: 30px; }
+  .go { position: absolute; top: clamp(14px, 2.6vh, 28px); left: clamp(14px, 1.8vw, 32px); z-index: 1; display: inline-block; text-decoration: none; font-size: 16px; line-height: 26px; }
   .credit { position: absolute; right: 12px; bottom: 8px; margin: 0; font: 13px var(--read); color: #efe4c8; text-shadow: 0 0 4px #000, 0 0 2px #000; }
-  @media (max-aspect-ratio: 4/5) { main img { object-position: 50% 50%; } .title { padding-top: 12vh; } h1 { font-size: 10.5vw; } }
+  @media (max-width: 1000px) { .title { padding-top: 20px; } h1 { font-size: 4.8vw; } }
+  @media (max-width: 720px) { .title { text-align: right; } }
+  @media (max-aspect-ratio: 4/5) { main img { object-position: 50% 50%; } .title { padding-top: 12vh; text-align: center; } h1 { font-size: 10.5vw; } }
 </style>
 </head>
 <body>
@@ -30,8 +31,8 @@
     <source media="(max-aspect-ratio: 4/5)" srcset="landing/south-africa-tall-720.webp 720w, landing/south-africa-tall-1440.webp 1440w" sizes="100vw">
     <img src="landing/south-africa-1920.webp" srcset="landing/south-africa-1920.webp 1920w, landing/south-africa-3840.webp 3840w" sizes="100vw" alt="South Africa seen from space, between the Atlantic and Indian Oceans">
   </picture>
+  <a class="pl-btn go" href="map.html">Open the map</a>
   <div class="title"><h1>South Africa</h1></div>
-  <div class="go"><a class="pl-btn" href="map.html">Open the map</a></div>
   <p class="credit">Imagery: NASA</p>
 </main>
 </body>
