@@ -489,7 +489,8 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
   const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
   const allCn = cnLayer.getLayers(), allLights = lightLayer.getLayers(), allAb = abLayer.getLayers();
 
-  [currents, provinces, marineLayer, provincialLayer, privateLayer, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lightLayer, mcsaLayer].forEach(l => l.addTo(map));
+  // On at the start: provinces, rivers and all protected areas. The rest is switched on in the layer menu
+  [provinces, marineLayer, provincialLayer, privateLayer, rivers, cnLayer, parkLayer, abLayer].forEach(l => l.addTo(map));
   const GROUPS = {
     'Protected areas': { 'SANParks': parkLayer, 'CapeNature reserves': cnLayer, 'Provincial reserves': provincialLayer, '&amp;Beyond reserves': abLayer, 'Private reserves at Kruger': privateLayer, 'Marine protected areas': marineLayer },
     'Natural': { 'Ocean currents <span style="color:#b3261e">warm</span> / <span style="color:#1f567f">cold</span>': currents, 'Rivers': rivers, 'Biomes': biomes },
@@ -561,7 +562,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     li.dataset.kind = kind;
     if (kind !== 'park') li.className = kind;
     li.innerHTML = `${p.name}<small>${sub}</small>`;
-    li.onclick = () => { const l = byName[p.name]; goTo(l); highlight(p.name); };
+    li.onclick = () => { const l = byName[p.name]; if (kind === 'mcsa') mcsaLayer.addTo(map); goTo(l); highlight(p.name); };
     list.appendChild(li);
   };
   const group = text => { const li = document.createElement('li'); li.className = 'group plaque'; li.textContent = text; list.appendChild(li); return li; };
