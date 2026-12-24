@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>South Africa Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="theme.css">
+<style>
+  :root { --muted: var(--ink-soft); --paper: #f5edda; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: 'Source Sans 3', 'Myriad Pro', sans-serif; color: var(--ink); }
+  body { display: flex; }
+  #side { width: 330px; flex: none; display: flex; flex-direction: column; z-index: 2; padding: 6px 8px 12px; color: var(--ivory); font-family: var(--read);
+    background: url(theme/wood.webp); box-shadow: 3px 0 9px rgba(0,0,0,.5); }
+  #side::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; box-shadow: inset 0 0 34px 6px rgba(0,0,0,.65); }
+  #side header { padding: 18px 0 6px; position: relative; z-index: 2; }
+  #side h1 { font-size: 21px; letter-spacing: .04em; }
+  #side h1 a { color: inherit; text-decoration: none; }
+  #side p { margin: 8px 0 0; font-size: 17px; text-align: center; }
+  #province, #search { margin: 6px 0; height: 36px; font: 17px var(--read); border-radius: 0; }
+  #province { padding: 0; appearance: none; background: none; font: 600 15px var(--title); cursor: pointer; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  #province option { background: var(--pewter); color: var(--ivory); font-family: var(--read); }
+  #search { padding: 0 12px; }
+  #list, #trip-list, #tags, #trip-form { list-style: none; margin: 6px 0 0; padding: 0 0 10px; overflow-y: auto; flex: 1; border: 1px solid #0d0805; box-shadow: 0 0 0 1px var(--brass-dark), inset 0 0 26px rgba(150,95,35,.6); }
+  #list li { padding: 5px 14px; font-size: 18px; line-height: 1.2; cursor: pointer; }
+  #list li small { display: block; color: var(--ink-soft); font-size: 15px; }
+  #list li:hover { background: rgba(189,142,82,.4); }
+  #list li.ab { color: var(--ab); }
+  #list li.cn { color: #174a47; }
+  #list li.mcsa { color: #1f3f78; }
+  #list li.marine { color: #1d4f74; }
+  #list li.provincial { color: #6a3f63; }
+  #list li.private { color: #7a4b1e; }
+  #list li.active { color: var(--ink); background: linear-gradient(#c9973f, #e2bb66 30%, #d9ae55); box-shadow: inset 0 2px 5px rgba(60,30,5,.65), inset 0 -1px 0 #f3d891; }
+  #list li.active small { color: #452c10; }
+  #list li.group, #list li.group:hover, #tags h3 { margin: 8px 8px 4px; padding: 0; height: 28px; text-align: center; font: 600 13px/18px var(--title); letter-spacing: .06em; color: var(--ivory); cursor: default; background: none; filter: drop-shadow(0 2px 2px rgba(60,30,5,.6)); }
+  #map { flex: 1; background: var(--paper); }
+  .leaflet-container { font-family: inherit; }
+  .lbl { background: none; border: none; box-shadow: none; padding: 0; white-space: nowrap; }
+  .lbl::before { display: none; }
+  .lbl-prov { color: #555; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  .lbl-sea { color: #4d6f73; font-size: 14px; font-style: italic; letter-spacing: .06em; }
+  .lbl-warm { color: #93301f; }
+  .lbl-cold { color: #1f567f; }
+  .one-province .lbl-sea { display: none; }
+  .lbl-park { color: #2f5d23; font-size: 13px; font-style: italic; }
+  .lbl-city { color: #222; font-size: 14px; font-weight: 600; }
+  .lbl-light { color: #861a13; font-size: 12px; }
+  .hide-light-labels .lbl-light { display: none; }
+  .lbl-mcsa { color: #1f3f78; font-size: 12px; }
+  .hide-light-labels .lbl-mcsa { display: none; }
+  .mcsa-hut img { display: block; width: 22px; height: 24px; }
+  .far .mcsa-hut img { transform: scale(.65); }
+  .light-off { opacity: .5; }
+  .light svg { display: block; transform-origin: 50% 94%; }
+  .far .light svg { transform: scale(.6); }
+  .lbl-cn { color: #1d5c58; font-size: 12px; font-style: italic; }
+  .lbl-marine { color: #1d4f74; font-size: 12px; font-style: italic; }
+  .lbl-provincial { color: #6a3f63; font-size: 12px; font-style: italic; }
+  .lbl-private { color: #7a4b1e; font-size: 12px; font-style: italic; }
+  .hide-cn-labels :is(.lbl-cn, .lbl-marine, .lbl-provincial, .lbl-private) { display: none; }
+  .lbl-ab { color: #a0521d; font-size: 13px; font-style: italic; }
+  .leaflet-popup-content table { margin-top: 6px; border-collapse: collapse; }
+  .leaflet-popup-content td { padding: 1px 10px 1px 0; vertical-align: top; }
+  .leaflet-popup-content td:first-child { color: var(--muted); }
+  .leaflet-popup-content a.more { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--park); text-decoration: none; }
+  .leaflet-popup-content a.more:hover { text-decoration: underline; }
+  .leaflet-popup-content a.ab-more { color: var(--ab); }
+  .leaflet-popup-content ul { margin: 4px 0 0; padding-left: 18px; }
+  .hide-park-labels .lbl-park, .hide-park-labels .lbl-ab { display: none; }
+  #account { padding: 2px 0 4px; font-size: 17px; display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 30px; }
+  #tabs[hidden] { display: none; }
+  #tabs { display: flex; gap: 4px; margin: 6px 0 0; }
+  #tabs button { flex: 1; height: 38px; padding: 4px 0 0; border: 0 solid transparent; border-width: 0 30px; border-image: url(theme/tab-off.webp) 0 60 0 60 fill / 0 30px stretch; background: none; font: 600 16px var(--title); color: var(--ivory); text-shadow: 0 1px 1px #000; cursor: pointer; }
+  #tabs button:hover { color: #fff; }
+  #tabs button.on { border-image-source: url(theme/tab.webp); color: var(--ink); text-shadow: none; }
+  .pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .pane[hidden] { display: none; }
+  #trip-bar { padding: 8px 0 2px; }
+  #trip-list[hidden], #tags[hidden], #trip-form[hidden] { display: none; }
+  #trip-list li { padding: 8px 14px; cursor: pointer; border-bottom: 1px solid rgba(139,94,42,.45); }
+  #trip-list li:hover { background: rgba(189,142,82,.4); }
+  #trip-list li.active { background: linear-gradient(#c9973f, #e2bb66 14%, #d9ae55); box-shadow: inset 0 2px 5px rgba(60,30,5,.65); }
+  #trip-list .tn { font: 600 17px/1.25 var(--title); }
+  #trip-list .td, #tags li { font-size: 17px; }
+  #trip-list .tp, #trip-list .tb, #tags .tp { font-size: 15px; color: #452c10; }
+  #trip-list .tb { margin-top: 2px; }
+  #trip-list .te { margin-top: 6px; }
+  #trip-form { padding: 6px 12px 12px; }
+  #trip-form label { display: block; font-size: 17px; margin: 8px 0 3px; }
+  #trip-form input:not([type=checkbox]) { width: 100%; height: 34px; padding: 0 8px; }
+  #trip-form input[type=date] { font-size: 15px; padding: 0 4px; }
+  #trip-form .dates { display: flex; gap: 8px; }
+  #trip-form .dates > div { flex: 1; min-width: 0; }
+  #trip-form .places { max-height: 260px; overflow-y: auto; border: 1px solid #0d0805; background: #e2cba4; box-shadow: inset 0 2px 6px rgba(43,20,5,.6), 0 0 0 1px var(--brass-dark); padding: 4px 8px; }
+  #trip-form .places label { display: flex; gap: 8px; align-items: center; margin: 4px 0; cursor: pointer; line-height: 1.15; }
+  #trip-form .places .chip { margin-left: auto; padding: 0 5px; font-size: 11px; }
+  #trip-form .row { display: flex; gap: 6px; margin-top: 12px; }
+  #trip-form .row .pl-btn { font-size: 13px; padding: 0 3px; }
+  #trip-form .row .del { margin-left: auto; }
+  #tags { flex: 0 1 auto; max-height: 40%; }
+  #tags .tg, #tags > .tp { margin: 8px 14px; text-align: left; }
+  #tags .tg .chip { margin-left: 0; }
+  #tags ul { list-style: none; margin: 3px 0 0; padding: 0; }
+  #tags li { padding: 2px 0; cursor: pointer; }
+  #tags li:hover { color: var(--park); }
+  .road-shield { background: #fff; color: #222; border: 1.5px solid #c25e00; border-radius: 3px; font-size: 11px; font-weight: 700; line-height: 14px; text-align: center; padding: 0 3px; white-space: nowrap; }
+  .hide-shields .road-shield { display: none; }
+  .pass-icon svg { display: block; overflow: visible; }
+  .lbl-pass { color: #444; font-size: 12px; }
+  .lbl-off { visibility: hidden; }
+  .leaflet-popup-content a.pass-more { color: #741e11; }
+  .lbl-pad { color: #6b4e00; font-size: 12px; }
+  .leaflet-popup-content a.pad-more { color: #533800; }
+  .leaflet-popup-content .pad-note { font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .leaflet-popup-content .pad-src { font-size: 14px; color: var(--muted); margin-top: 6px; max-width: 260px; }
+  @media (max-width: 700px) {
+    body { flex-direction: column-reverse; }
+    #side { width: 100%; height: 38%; padding: 2px 4px; }
+    #side header { padding: 0; }
+    #side h1 { font-size: 19px; }
+    #province, #search { margin: 3px 0; }
+    #side p { display: none; }
+    #trips { overflow-y: auto; }
+    #trip-list, #tags, #trip-form { flex: none; max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<aside id="side" class="cabinet">
+  <header>
+    <h1 class="plate"><a href="index.html">South Africa</a></h1>
+    <p>21 national parks and 2 &amp;Beyond reserves</p>
+  </header>
+  <div id="account"></div>
+  <div id="tabs" hidden><button data-tab="places" class="on">Places</button><button data-tab="trips">Trips</button></div>
+  <div class="pane" id="places">
+    <select id="province" class="plaque" aria-label="Province">
+      <option value="">All of South Africa</option>
+    </select>
+    <input id="search" type="search" aria-label="Search parks">
+    <ul id="list" class="sheet"></ul>
+  </div>
+  <div class="pane" id="trips" hidden>
+    <div id="trip-bar"><button id="new-trip" class="pl-btn small">New trip</button></div>
+    <ul id="trip-list" class="sheet"></ul>
+    <div id="tags" class="sheet"></div>
+    <form id="trip-form" class="sheet" hidden>
+      <label for="t-name">Trip name</label><input id="t-name" type="text" required>
+      <div class="dates">
+        <div><label for="t-start">Start</label><input id="t-start" type="date"></div>
+        <div><label for="t-end">End</label><input id="t-end" type="date"></div>
+      </div>
+      <label>Places</label><div class="places"></div>
+      <div class="row"><button class="pl-btn">Save</button><button type="button" class="pl-btn ghost cancel">Cancel</button><button type="button" class="pl-btn ghost del">Delete</button></div>
+    </form>
+  </div>
+</aside>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/planner.js"></script>
+<script>
+const SA = [[-35.2, 16.3], [-22.0, 33.0]];
+const map = L.map('map', { zoomSnap: 0.25, minZoom: 4, maxZoom: 16, renderer: L.canvas({ padding: 0.3, tolerance: 4 }) }).fitBounds(SA);
+
+// Keep popups clear of the zoom buttons
+L.Popup.mergeOptions({ autoPanPaddingTopLeft: map.getSize().x < 500 ? [6, 88] : [56, 10], autoPanPaddingBottomRight: [6, 10] });
+
+// Base maps (plain paper by default, like the QGIS project)
+const bases = {
+  'Plain': L.layerGroup(),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' })
+};
+bases['Plain'].addTo(map);
+
+map.attributionControl.setPrefix(false).addAttribution(
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure | CapeNature, provincial, private and marine reserves &copy; OpenStreetMap contributors | Lighthouses: Wikipedia (CC BY-SA 4.0), positions &copy; OSM | MCSA: Mountain Club of South Africa, some positions &copy; OSM | Ocean currents: NOAA Global Drifter Program, CC BY 4.0, averaged and simplified | Sea: Natural Earth | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
+
+const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
+
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mountain-passes', 'padstalle', 'national-roads', 'capenature', 'lighthouses', 'mcsa', 'ocean', 'ocean-currents', 'protected-areas'].map(get))
+  .then(([prov, riv, parks, cities, abRes, passes, pads, nroads, cnRes, lights, mcsa, sea, flow, areas]) => {
+
+  // Sea and currents sit under everything else. The sea belongs to the plain base map, so it does not cover satellite images
+  map.createPane('sea').style.zIndex = 250;
+  map.getPane('sea').style.pointerEvents = 'none';
+  const seaCanvas = L.canvas({ pane: 'sea', padding: 0.3 });
+  const seaName = (text, at, cls = '') => L.marker(at, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0] }) })
+    .bindTooltip(text, { permanent: true, direction: 'center', offset: [0, 0], className: 'lbl lbl-sea ' + cls, interactive: false });
+  const SEA = { 'sea': '#d3dfd6', 'over 200 m': '#c3d5cf', 'over 3000 m': '#b3c9c6' };
+  const ocean = L.geoJSON(sea, { pane: 'sea', renderer: seaCanvas, interactive: false, smoothFactor: 0.5,
+    style: f => ({ stroke: false, fillColor: SEA[f.properties.depth], fillOpacity: 1 }) });
+  L.layerGroup([ocean, seaName('Atlantic Ocean', [-34.7, 16.1]), seaName('Indian Ocean', [-32.3, 33.2])]).addTo(bases['Plain']);
+  map.on('baselayerchange', () => ocean.bringToBack());
+
+  // Currents: line with an arrow head that stays the same size at every zoom; thicker = faster
+  const Arrow = L.Polyline.extend({
+    _updatePath() {
+      L.Polyline.prototype._updatePath.call(this);
+      const p = this._rings?.[0], c = this._renderer._ctx;
+      if (!p || p.length < 2 || !this._parts.length) return;
+      const tip = p[p.length - 1], from = p[p.length - 2], a = Math.atan2(tip.y - from.y, tip.x - from.x), n = 5 + this.options.weight * 1.6;
+      c.globalAlpha = this.options.opacity; c.fillStyle = this.options.color;
+      c.beginPath(); c.moveTo(tip.x + n * Math.cos(a), tip.y + n * Math.sin(a));
+      for (const t of [2.4, -2.4]) c.lineTo(tip.x + n * .75 * Math.cos(a + t), tip.y + n * .75 * Math.sin(a + t));
+      c.fill(); c.globalAlpha = 1;
+    }
+  });
+  const FLOW = { warm: '#b8483a', cold: '#2c6a9c', neither: '#6d8583' };
+  const currents = L.featureGroup([
+    ...flow.features.map(({ geometry: g, properties: p }) => new Arrow(g.coordinates.map(([x, y]) => [y, x]),
+      { pane: 'sea', renderer: seaCanvas, interactive: false, smoothFactor: 0.5, color: FLOW[p.kind], weight: 1 + p.speed_ms * 3.5, opacity: 0.7 })),
+    seaName('Benguela Current', [-31.2, 16.1], 'lbl-cold'), seaName('Agulhas Current', [-33.7, 31], 'lbl-warm'), seaName('Agulhas Return Current', [-39.4, 26], 'lbl-warm')]);
+
+  const provByName = {};
+  const provinces = L.geoJSON(prov, {
+    style: { color: '#555', weight: 1, fillColor: '#f5edda', fillOpacity: 0, interactive: false },
+    onEachFeature: (f, l) => {
+      provByName[f.properties.name] = l;
+      l.bindTooltip(f.properties.name, {
+        permanent: true, direction: 'center', className: 'lbl lbl-prov', interactive: false });
+    }
+  });
+
+  // Biomes (RESOLVE Ecoregions 2017): off by default, downloaded the first time it is switched on
+  const BIOMES = {
+    'Montane Grasslands & Shrublands': '#c9b458',
+    'Deserts & Xeric Shrublands': '#d9a27a',
+    'Tropical & Subtropical Grasslands, Savannas & Shrublands': '#a9b665',
+    'Mediterranean Forests, Woodlands & Scrub': '#a98bb5',
+    'Tropical & Subtropical Moist Broadleaf Forests': '#5f9e7f',
+    'Mangroves': '#4f8f9e'
+  };
+  const biomes = L.geoJSON(null, {
+    style: f => ({ color: '#fff', weight: 0.6, fillColor: BIOMES[f.properties.biome], fillOpacity: 0.45 }),
+    onEachFeature: (f, l) => l.bindTooltip(`<b>${escH(f.properties.name)}</b><br>${escH(f.properties.biome)}`, { sticky: true })
+  });
+  let biomesLoading = null;
+  biomes.on('add', () => {
+    biomesLoading ||= get('biomes').then(d => biomes.addData(d)).catch(() => { biomesLoading = null; });
+    biomesLoading.then(() => biomes.bringToBack()); // under parks, roads and dots
+  });
+
+  // Mask that fades everything outside the selected province
+  map.createPane('mask').style.zIndex = 450;
+  const mask = L.polygon([], { pane: 'mask', renderer: L.svg({ pane: 'mask' }), stroke: false, fillColor: '#f5edda', fillOpacity: 0.88, interactive: false });
+
+  const rivers = L.geoJSON(riv, {
+    style: f => ({ color: '#3a7dc9', weight: f.properties.major ? 2.4 : 1.4, lineCap: 'round' }),
+    onEachFeature: (f, l) => { if (f.properties.name) l.bindTooltip(f.properties.name, { sticky: true }); }
+  });
+
+  const parkStyle = { color: '#2f5d23', weight: 1.2, fillColor: 'rgb(77,140,60)', fillOpacity: 0.55 };
+  const fmt = n => Number(n).toLocaleString('en-ZA');
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const byName = {};
+  const boundsOf = l => l.getBounds ? l.getBounds() : l.getLatLng().toBounds(10000); // pins have no bounds
+  // Planner: outline places in the selected trip; tags only show while planning (Trips tab)
+  let selectedTrip = null, planning = false;
+  const styleFor = (name, base) => {
+    const s = { ...base };
+    if (selectedTrip && selectedTrip.places.includes(name)) { s.weight = 3.5; s.color = '#111'; }
+    return s;
+  };
+  const withPopup = (l, html) => {
+    l.popupFn = () => html() + (planning ? Planner.statusHTML(l.feature.properties.name) : '');
+    l.bindPopup(l.popupFn);
+    l.on('popupopen', () => { openLayer = l; Planner.bindStatus(l.getPopup().getElement()); });
+  };
+  let openLayer = null;
+  const parkLayer = L.geoJSON(parks, {
+    style: f => styleFor(f.properties.name, parkStyle),
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      byName[p.name] = l;
+      withPopup(l, () => `<b>${p.name}</b><table>
+        <tr><td>Proclaimed</td><td>${p.year || '–'}</td></tr>
+        <tr><td>Area</td><td>${fmt(p.area_km2)} km²</td></tr>
+        <tr><td>Realm</td><td>${p.realm}</td></tr></table>
+        <a class="more" href="parks/${slug(p.name)}.html">More info &rarr;</a>`);
+      l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-park', interactive: false });
+      l.on({
+        mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: 0.75 }),
+        mouseout: () => parkLayer.resetStyle(l),
+        click: () => highlight(p.name)
+      });
+    }
+  });
+
+  // CapeNature reserves
+  const cnStyle = { color: '#1d5c58', weight: 1, fillColor: 'rgb(42,125,120)', fillOpacity: 0.45 };
+  const cnLayer = L.geoJSON(cnRes, {
+    style: cnStyle,
+    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 7 }), // no open border for these
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      byName[p.name] = l;
+      l.bindPopup(`<b>${p.name}</b><table>
+        <tr><td>Manager</td><td>CapeNature</td></tr>
+        <tr><td>Area</td><td>${fmt(p.area_km2)} km²</td></tr></table>
+        ${p.page ? `<a class="more" href="parks/${slug(p.name)}.html">More info &rarr;</a>` : ''}`);
+      l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-cn', interactive: false });
+      l.on({
+        mouseover: () => l.setStyle({ weight: 2.2, fillOpacity: 0.7 }),
+        mouseout: () => cnLayer.resetStyle(l),
+        click: () => highlight(p.name)
+      });
+    }
+  });
+
+  const cityLayer = L.geoJSON(cities, {
+    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 4.5, color: '#fff', weight: 1.2, fillColor: '#222', fillOpacity: 1 })
+      .bindTooltip(f.properties.name, { permanent: true, direction: 'right', offset: [6, 0], className: 'lbl lbl-city' })
+  });
+  // &Beyond reserves
+  const abStyle = { color: '#a0521d', weight: 1.4, fillColor: 'rgb(200,120,40)', fillOpacity: 0.45 };
+  const abLayer = L.geoJSON(abRes, {
+    style: f => styleFor(f.properties.name, abStyle),
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      byName[p.name] = l;
+      withPopup(l, () => `<b>${p.name}</b><table>
+        <tr><td>Operator</td><td>&amp;Beyond</td></tr>
+        <tr><td>Area</td><td>${fmt(p.stated_ha)} ha</td></tr>
+        <tr><td>Province</td><td>${p.provinces.split(';').join(', ')}</td></tr></table>
+        <a class="more ab-more" href="parks/${slug(p.name)}.html">More info &rarr;</a>`);
+      l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-ab', interactive: false });
+      l.on({
+        mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: 0.7 }),
+        mouseout: () => abLayer.resetStyle(l),
+        click: () => highlight(p.name)
+      });
+    }
+  });
+
+  // Marine protected areas, big provincial reserves, private reserves next to Kruger
+  const AREAS = {
+    marine: { type: 'Marine protected area', style: { color: '#1d5f8f', weight: 1.4, dashArray: '5 4', fillColor: '#2f7fb5', fillOpacity: 0.16 } },
+    provincial: { type: 'Provincial reserve', style: { color: '#6a3f63', weight: 1.2, fillColor: '#a06a98', fillOpacity: 0.4 } },
+    private: { type: 'Private reserve', style: { color: '#7a4b1e', weight: 1.2, fillColor: '#cfa45a', fillOpacity: 0.45 } }
+  };
+  const areaLayer = kind => {
+    const layer = L.geoJSON(areas, {
+      filter: f => f.properties.kind === kind,
+      style: AREAS[kind].style,
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        byName[p.name] = l;
+        const rows = [['Type', AREAS[kind].type], ['Run by', p.by], ['Area', `${fmt(p.area_km2)} km²`], [kind === 'marine' ? 'Nearest' : 'Province', p.provinces.split(';').join(', ')]]
+          .filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+        l.bindPopup(`<b>${p.name}</b><table>${rows}</table>${p.website ? `<a class="more" href="${p.website}" target="_blank" rel="noopener">${kind === 'marine' ? 'About marine protected areas' : 'Website'} &rarr;</a>` : ''}`, { maxWidth: 300 });
+        l.bindTooltip(p.name.replace('Marine Protected Area', 'MPA'), { permanent: true, direction: 'center', className: 'lbl lbl-' + kind, interactive: false });
+        l.on({
+          mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: AREAS[kind].style.fillOpacity + 0.2 }),
+          mouseout: () => layer.resetStyle(l),
+          click: () => highlight(p.name)
+        });
+      }
+    });
+    return layer;
+  };
+  const marineLayer = areaLayer('marine'), provincialLayer = areaLayer('provincial'), privateLayer = areaLayer('private');
+  const allMarine = marineLayer.getLayers(), allProvincial = provincialLayer.getLayers(), allPrivate = privateLayer.getLayers();
+
+  // Mountain passes: OpenStreetMap Carto saddle symbol, red = gravel / jeep track, black = tarred / concrete
+  const passColor = s => s.startsWith('Gravel') ? '#b3261e' : '#222';
+  const passIcon = {};
+  const iconFor = s => passIcon[s] ||= L.divIcon({ className: 'pass-icon', iconSize: [14, 14], iconAnchor: [7, 9],
+    html: `<svg width="14" height="14" viewBox="0 0 8 8"><path d="M0,3 0,8 8,8 8,3 4,5 z" fill="${passColor(s)}" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" paint-order="stroke"/></svg>` });
+  const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const passLayer = L.geoJSON(passes, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      return L.marker(ll, { icon: iconFor(p.surface), title: p.name, riseOnHover: true })
+        .bindPopup(`<b>${escH(p.name)}</b><table>
+          <tr><td>Surface</td><td>${escH(p.surface)}</td></tr>
+          <tr><td>Province</td><td>${escH(p.province || '–')}</td></tr></table>
+          <a class="more pass-more" href="${escH(p.url)}" target="_blank" rel="noopener">Read about this pass &rarr;</a>`);
+    }
+  });
+  const allPasses = passLayer.getLayers();
+
+  // Lighthouses: faded = no longer in use
+  const LIGHT = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="17" viewBox="0 0 14 22"><path d="M4.6 7.5h4.8L11 21H3z" fill="#fff" stroke="#3a0f0b" stroke-width="1" stroke-linejoin="round"/><path d="M4.35 10h5.3l.4 3.4H3.95zM3.6 16.6h6.8l.4 3.4H3.2z" fill="#c0271c"/><path d="M4.8 3.6h4.4v3.6H4.8z" fill="#ffd54a" stroke="#3a0f0b" stroke-width=".9"/><path d="M4 3.8 7 .8l3 3z" fill="#c0271c" stroke="#3a0f0b" stroke-width=".8" stroke-linejoin="round"/><path d="M3.4 7.4h7.2" stroke="#3a0f0b" stroke-width="1.2"/></svg>';
+  const lightLayer = L.geoJSON(lights, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      const rows = [['Place', p.place], ['First lit', p.first_lit], ['Structure', p.structure], ['Light height', p.light_height], ['Status', p.status]]
+        .filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${escH(v)}</td></tr>`).join('');
+      return L.marker(ll, { title: p.name, riseOnHover: true, zIndexOffset: 500,
+        icon: L.divIcon({ className: p.status ? 'light light-off' : 'light', html: LIGHT, iconSize: [11, 17], iconAnchor: [5.5, 16], popupAnchor: [0, -12] }) })
+        .bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>
+          ${p.wikipedia ? `<a class="more" href="${escH(p.wikipedia)}" target="_blank" rel="noopener">Wikipedia &rarr;</a>` : ''}`)
+        .bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [6, -8], className: 'lbl lbl-light' });
+    }
+  });
+
+  // Mountain Club of South Africa: flower = hut, solid = owned, hollow = open to climbers but not owned, dashed = approximate
+  const mcsaNote = { hut: 'Hut', property: 'Property', venue: 'Climbing and hiking area' };
+  const mcsaLayer = L.geoJSON(mcsa, {
+    style: f => f.geometry.type === 'Point' ? {} : { color: '#2f5590', weight: 2, fillColor: '#d8343f', fillOpacity: .18 },
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      if (p.kind === 'hut') return L.marker(ll, { title: p.name, riseOnHover: true, zIndexOffset: 600,
+        icon: L.divIcon({ className: 'mcsa-hut', html: '<img src="theme/mcsa-flower.png" alt="">', iconSize: [22, 24], iconAnchor: [11, 12], popupAnchor: [0, -10] }) });
+      return L.circleMarker(ll, { radius: 5, color: '#2f5590', weight: 2, dashArray: p.approx ? '3 3' : null, fillColor: p.kind === 'property' ? '#d8343f' : '#fff', fillOpacity: 1 });
+    },
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      byName[p.name] = l;
+      const rows = [['Type', mcsaNote[p.kind]], ['Land', p.land], ['Access', p.access], ['Area', p.ha && `${fmt(p.ha)} ha`], ['Province', p.provinces.split(';').join(', ')]]
+        .filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${escH(v)}</td></tr>`).join('');
+      l.bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>
+        ${p.approx ? '<div class="pad-note">Approximate location</div>' : ''}
+        ${p.links.map(([t, u]) => `<a class="more" href="${escH(u)}" target="_blank" rel="noopener">${escH(t || 'More info')} &rarr;</a>`).join('<br>')}`, { maxWidth: 300 });
+      l.bindTooltip(escH(p.name), { permanent: true, className: 'lbl lbl-mcsa', interactive: false,
+        ...(f.geometry.type === 'Point' ? { direction: 'right', offset: [p.kind === 'hut' ? 11 : 6, 0] } : { direction: 'center' }) });
+      l.on('click', () => highlight(p.name));
+    }
+  });
+  const allMcsa = mcsaLayer.getLayers();
+
+  // National roads (N1-N18) with route shields roughly every 250 km
+  const roadLines = L.geoJSON(nroads, {
+    style: { color: '#e07b1a', weight: 2.2, opacity: 0.9, lineCap: 'round', lineJoin: 'round' },
+    onEachFeature: (f, l) => l.bindTooltip(f.properties.ref, { sticky: true })
+  });
+  map.createPane('shields').style.zIndex = 440; // under the province mask
+  const shields = [];
+  nroads.features.forEach(f => {
+    const parts = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    let next = 80;
+    parts.forEach(part => {
+      let km = 0;
+      for (let i = 1; i < part.length; i++) {
+        km += L.latLng(part[i - 1][1], part[i - 1][0]).distanceTo(L.latLng(part[i][1], part[i][0])) / 1000;
+        if (km >= next) {
+          shields.push(L.marker([part[i][1], part[i][0]], { pane: 'shields', interactive: false, keyboard: false,
+            icon: L.divIcon({ className: '', html: `<div class="road-shield">${f.properties.ref}</div>`, iconSize: null, iconAnchor: [12, 8] }) }));
+          next += 250;
+        }
+      }
+      next = Math.max(next - km, 80);
+    });
+  });
+  const roadLayer = L.layerGroup([roadLines, ...shields]);
+
+  // Padstalle (farm stalls): bigger dot = named in more 'best farm stall' lists; hollow = town centre, not the stall
+  const padLayer = L.geoJSON(pads, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties, shop = p.type === 'farm shop';
+      const m = L.circleMarker(ll, {
+        radius: p.mentions >= 5 ? 6.5 : p.mentions >= 2 ? 5 : 3.8,
+        color: '#6b4e00', weight: 1.2, dashArray: p.approx ? '2 2' : null,
+        fillColor: shop ? '#e6cf86' : '#d4a017', fillOpacity: p.approx ? 0 : 1 });
+      const rows = [
+        ['Type', shop ? 'Farm shop' : 'Farm stall'],
+        ['Town', p.town], ['Province', p.province],
+        ['Phone', p.phone && `<a href="tel:${escH(p.phone.replace(/[^+0-9]/g, ''))}">${escH(p.phone)}</a>`],
+        ['Hours', p.hours && escH(p.hours)]
+      ].filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${k === 'Phone' || k === 'Hours' ? v : escH(v)}</td></tr>`).join('');
+      m.bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>
+        ${p.mentions ? `<div class="pad-note">Named in ${p.mentions} &lsquo;best farm stall&rsquo; list${p.mentions > 1 ? 's' : ''}</div>` : ''}
+        ${p.approx ? '<div class="pad-note">Approximate location: town centre</div>' : ''}
+        ${p.link ? `<a class="more pad-more" href="${escH(p.link)}" target="_blank" rel="noopener">More about this stall &rarr;</a><br>` : ''}
+        ${p.osm ? `<a class="more pad-more" href="${escH(p.osm)}" target="_blank" rel="noopener">On OpenStreetMap &rarr;</a>` : ''}
+        <div class="pad-src">Sources: ${escH(p.sources)}</div>`, { maxWidth: 300 });
+      return m;
+    }
+  });
+  const allPads = padLayer.getLayers();
+
+  const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
+  const allCn = cnLayer.getLayers(), allLights = lightLayer.getLayers(), allAb = abLayer.getLayers();
+
+  [currents, provinces, marineLayer, provincialLayer, privateLayer, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lightLayer, mcsaLayer].forEach(l => l.addTo(map));
+  const GROUPS = {
+    'Protected areas': { 'SANParks': parkLayer, 'CapeNature reserves': cnLayer, 'Provincial reserves': provincialLayer, '&amp;Beyond reserves': abLayer, 'Private reserves at Kruger': privateLayer, 'Marine protected areas': marineLayer },
+    'Natural': { 'Ocean currents <span style="color:#b3261e">warm</span> / <span style="color:#1f567f">cold</span>': currents, 'Rivers': rivers, 'Biomes': biomes },
+    'Anthropogenic': { 'Provinces': provinces, 'Cities': cityLayer, 'National roads': roadLayer },
+    'Points of interest': {
+      'Mountain Club (MCSA)': mcsaLayer, 'Lighthouses': lightLayer,
+      'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
+      'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
+    }
+  };
+  const layerMenu = L.control.layers(bases, Object.assign({}, ...Object.values(GROUPS)), { collapsed: true });
+  const groupBoxes = [], lastOn = {};
+  const syncGroups = () => groupBoxes.forEach(({ box, layers }) => {
+    const n = layers.filter(l => map.hasLayer(l)).length;
+    box.checked = n === layers.length; box.indeterminate = n > 0 && n < layers.length;
+  });
+  // Group box: anything on = switch the group off; all off = bring back what was on before
+  const toggleGroup = (name, layers) => {
+    const on = layers.filter(l => map.hasLayer(l));
+    layerMenu._handlingClick = true; // keep the menu from rebuilding itself for every layer
+    if (on.length) { lastOn[name] = on; on.forEach(l => map.removeLayer(l)); }
+    else (lastOn[name] || layers).forEach(l => map.addLayer(l));
+    layerMenu._handlingClick = false;
+    layerMenu._layerControlInputs.forEach(i => { i.checked = map.hasLayer(layerMenu._getLayer(i.layerId).layer); });
+    syncGroups();
+  };
+  const buildMenu = layerMenu._update;
+  layerMenu._update = function () {
+    buildMenu.call(this);
+    if (!this._container) return this;
+    groupBoxes.length = 0;
+    const rows = [...this._overlaysList.children];
+    let i = 0;
+    for (const [name, set] of Object.entries(GROUPS)) {
+      const layers = Object.values(set), head = L.DomUtil.create('label', 'layer-group');
+      head.innerHTML = `<span><input type="checkbox" class="leaflet-control-layers-selector"> ${name}</span>`;
+      const box = head.querySelector('input');
+      box.addEventListener('click', () => toggleGroup(name, layers));
+      this._overlaysList.insertBefore(head, rows[i]);
+      i += layers.length;
+      groupBoxes.push({ box, layers });
+    }
+    syncGroups();
+    return this;
+  };
+  layerMenu.addTo(map);
+  // Layers switched back on go back to their own place in the stack, so areas never cover dots
+  map.on('overlayadd', () => [provinces, marineLayer, provincialLayer, privateLayer, rivers, cnLayer, roadLines, parkLayer, abLayer, padLayer, cityLayer, mcsaLayer]
+    .forEach(l => l.eachLayer(x => x._map && x.bringToFront?.())));
+  map.on('overlayadd overlayremove', syncGroups);
+  L.control.scale({ imperial: false }).addTo(map);
+
+  // Park and road labels only when zoomed in enough to read them
+  const toggleLabels = () => {
+    const el = document.getElementById('map');
+    el.classList.toggle('hide-park-labels', map.getZoom() < 7);
+    el.classList.toggle('far', map.getZoom() < 7);
+    el.classList.toggle('hide-light-labels', map.getZoom() < 9);
+    el.classList.toggle('hide-cn-labels', map.getZoom() < 9);
+    el.classList.toggle('hide-shields', map.getZoom() < 5.5);
+  };
+  map.on('zoomend', toggleLabels); toggleLabels();
+
+  // Side list
+  const list = document.getElementById('list');
+  const addItem = (p, kind, sub) => {
+    const li = document.createElement('li');
+    li.dataset.name = p.name;
+    li.dataset.kind = kind;
+    if (kind !== 'park') li.className = kind;
+    li.innerHTML = `${p.name}<small>${sub}</small>`;
+    li.onclick = () => { const l = byName[p.name]; map.flyToBounds(boundsOf(l), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
+    list.appendChild(li);
+  };
+  const group = text => { const li = document.createElement('li'); li.className = 'group plaque'; li.textContent = text; list.appendChild(li); return li; };
+  group('National parks');
+  parks.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(p => addItem(p, 'park', `${fmt(p.area_km2)} km²`));
+  group('&Beyond reserves');
+  abRes.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(p => addItem(p, 'ab', `${fmt(p.stated_ha)} ha · &amp;Beyond`));
+  group('CapeNature reserves');
+  cnRes.features.map(f => f.properties).forEach(p => addItem(p, 'cn', `${fmt(p.area_km2)} km²`));
+  [['provincial', 'Provincial reserves'], ['private', 'Private reserves at Kruger'], ['marine', 'Marine protected areas']].forEach(([kind, title]) => {
+    group(title);
+    areas.features.map(f => f.properties).filter(p => p.kind === kind).sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(p => addItem(p, kind, `${fmt(p.area_km2)} km²`));
+  });
+  group('Mountain Club (MCSA)');
+  mcsa.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(p => addItem(p, 'mcsa', p.kind === 'hut' ? 'Hut' : p.kind === 'property' ? 'Property' : 'Climbing and hiking area'));
+  function highlight(name) {
+    list.querySelectorAll('li[data-name]').forEach(li => li.classList.toggle('active', li.dataset.name === name));
+  }
+  // Province view
+  let current = '';
+  const inProv = name => !current || (byName[name].feature.properties.provinces || '').split(';').includes(current);
+  const filterList = () => {
+    const q = document.getElementById('search').value.toLowerCase();
+    list.querySelectorAll('li[data-name]').forEach(li => li.hidden = !li.dataset.name.toLowerCase().includes(q) || !inProv(li.dataset.name));
+    list.querySelectorAll('li.group').forEach(g => {
+      let n = g.nextElementSibling, any = false;
+      while (n && !n.classList.contains('group')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+      g.hidden = !any;
+    });
+  };
+  document.getElementById('search').addEventListener('input', filterList);
+
+  const sel = document.getElementById('province');
+  Object.keys(provByName).sort().forEach(n => sel.add(new Option(n, n)));
+  sel.addEventListener('change', () => showProvince(sel.value));
+  // Passes and padstalle: only those in view are on the map, and only from these zooms
+  const ZOOM = { topStalls: 7, stalls: 9, passes: 9, names: 10 };
+  const setName = (l, cls, offset, permanent) => {
+    if (l.namePermanent === permanent) return;
+    l.namePermanent = permanent;
+    l.unbindTooltip().bindTooltip(escH(l.feature.properties.name),
+      { permanent, direction: 'right', offset, className: permanent ? 'lbl ' + cls : '' });
+  };
+  function refreshDetail() {
+    const z = map.getZoom(), view = map.getBounds().pad(0.2), names = z >= ZOOM.names;
+    const show = (group, layers, cls, offset, test) => layers.forEach(l => {
+      const p = l.feature.properties;
+      const on = test(p) && (!current || p.province === current) && view.contains(l.getLatLng());
+      if (on) { setName(l, cls, offset, names); if (!group.hasLayer(l)) group.addLayer(l); }
+      else if (group.hasLayer(l)) group.removeLayer(l);
+    });
+    show(passLayer, allPasses, 'lbl-pass', [6, -2], () => z >= ZOOM.passes);
+    show(padLayer, allPads, 'lbl-pad', [6, 0], p => z >= (p.mentions >= 2 ? ZOOM.topStalls : ZOOM.stalls));
+    declutter();
+  }
+  // Where labels overlap, keep only the most important one
+  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-sea', '.lbl-provincial', '.lbl-private', '.lbl-cn', '.lbl-marine', '.lbl-light', '.lbl-mcsa', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
+  function declutter() {
+    const kept = [], off = [], all = RANK.flatMap(c => [...map.getPane('mapPane').querySelectorAll(c)]);
+    all.forEach(el => {
+      const a = el.getBoundingClientRect();
+      if (!a.width) return;
+      if (kept.some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)) off.push(el);
+      else kept.push(a);
+    });
+    all.forEach(el => el.classList.remove('lbl-off'));
+    off.forEach(el => el.classList.add('lbl-off'));
+  }
+  map.on('moveend', refreshDetail);
+  map.on('overlayadd overlayremove', declutter);
+  document.fonts?.ready.then(declutter);
+  refreshDetail();
+
+  const start = decodeURIComponent(location.hash.slice(1));
+  if (provByName[start]) { sel.value = start; showProvince(start); }
+
+  function showProvince(name) {
+    current = name;
+    map.getContainer().classList.toggle('one-province', !!name);
+    map.closePopup();
+    const keep = (group, layers, test) => layers.forEach(l => {
+      const on = test(l.feature.properties);
+      if (on && !group.hasLayer(l)) group.addLayer(l);
+      if (!on && group.hasLayer(l)) group.removeLayer(l);
+    });
+    keep(parkLayer, allParks, p => inProv(p.name));
+    keep(abLayer, allAb, p => inProv(p.name));
+    keep(cnLayer, allCn, p => inProv(p.name));
+    keep(marineLayer, allMarine, p => inProv(p.name));
+    keep(provincialLayer, allProvincial, p => inProv(p.name));
+    keep(privateLayer, allPrivate, p => inProv(p.name));
+    keep(lightLayer, allLights, p => !name || p.province === name);
+    keep(mcsaLayer, allMcsa, p => inProv(p.name));
+    keep(cityLayer, allCities, p => !name || p.province === name);
+    keep(provinces, allProvs, p => !name || p.name === name);
+    refreshDetail();
+    filterList();
+    const n = list.querySelectorAll('li[data-kind=park]:not([hidden])').length;
+    const a = list.querySelectorAll('li[data-kind=ab]:not([hidden])').length;
+    document.querySelector('#side p').textContent = !name ? '21 national parks and 2 &Beyond reserves'
+      : (n === 0 ? `No national parks in ${name}` : `${n} national park${n > 1 ? 's' : ''} in ${name}`)
+        + (a ? `, ${a} &Beyond reserve${a > 1 ? 's' : ''}` : '');
+    history.replaceState(null, '', name ? '#' + encodeURIComponent(name) : location.pathname);
+    if (!name) { map.removeLayer(mask); map.flyToBounds(SA); return; }
+    // World rectangle with the province cut out as holes
+    const world = [[-90, -360], [-90, 360], [90, 360], [90, -360]];
+    const geom = provByName[name].feature.geometry;
+    const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    const holes = polys.map(p => p[0].map(([x, y]) => [y, x]));
+    mask.setLatLngs([world, ...holes]).addTo(map);
+    map.flyToBounds(provByName[name].getBounds(), { padding: [30, 30] });
+  }
+
+  // ---------------- Trip planner ----------------
+  const placeNames = [...parks.features, ...abRes.features].map(f => f.properties.name);
+  const restyle = () => { parkLayer.eachLayer(l => parkLayer.resetStyle(l)); abLayer.eachLayer(l => abLayer.resetStyle(l)); };
+  const account = document.getElementById('account');
+  const tabs = document.getElementById('tabs');
+  const showTab = t => {
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    document.getElementById('places').hidden = t !== 'places';
+    document.getElementById('trips').hidden = t !== 'trips';
+    planning = t === 'trips';
+    map.closePopup();
+    if (t === 'places') selectTrip(null);
+  };
+  tabs.querySelectorAll('button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+  // Trips
+  let trips = [];
+  const tripList = document.getElementById('trip-list'), form = document.getElementById('trip-form');
+  const tripBar = document.getElementById('trip-bar');
+  async function loadTrips() {
+    const { data, error } = await Planner.db.from('trips').select('*').order('start_date', { nullsFirst: false });
+    if (error) return;
+    trips = data;
+    renderTrips();
+  }
+  function renderTrips() {
+    const e = Planner.esc;
+    tripList.innerHTML = trips.length ? '' : '<li class="tp" style="cursor:default">No trips yet.</li>';
+    trips.forEach(t => {
+      const li = document.createElement('li');
+      li.classList.toggle('active', selectedTrip?.id === t.id);
+      const by = t.updated_at && t.updated_at !== t.created_at && t.updated_by_name
+        ? `Added by ${e(t.created_by_name)} · edited by ${e(t.updated_by_name)}, ${Planner.when(t.updated_at)}`
+        : `Added by ${e(t.created_by_name)}, ${Planner.when(t.created_at)}`;
+      li.innerHTML = `<div class="tn">${e(t.name)}</div>
+        <div class="td">${Planner.dateRange(t.start_date, t.end_date)}</div>
+        <div class="tp">${t.places.map(e).join(' · ')}</div>
+        <div class="tb">${by}</div>
+        ${selectedTrip?.id === t.id ? '<div class="te"><button class="pl-btn ghost small">Edit trip</button></div>' : ''}`;
+      li.onclick = () => selectTrip(selectedTrip?.id === t.id ? null : t);
+      const eb = li.querySelector('.te button');
+      if (eb) eb.onclick = ev => { ev.stopPropagation(); editTrip(t); };
+      tripList.appendChild(li);
+    });
+  }
+  const chip = k => `<span class="chip" style="background:${Planner.STATUSES[k].color}">${Planner.STATUSES[k].label}</span>`;
+  function renderTags() {
+    const el = document.getElementById('tags'), st = Planner.state.status;
+    const groups = Object.keys(Planner.STATUSES).map(k => {
+      const names = Object.keys(st).filter(n => st[n].status === k).sort();
+      return names.length ? `<div class="tg">${chip(k)}<ul>${names.map(n => `<li data-name="${Planner.esc(n)}">${Planner.esc(n)}</li>`).join('')}</ul></div>` : '';
+    }).join('');
+    el.innerHTML = `<h3 class="plaque">Tags</h3>` + (groups || '<p class="tp">Click a park on the map to tag it.</p>');
+    el.querySelectorAll('li[data-name]').forEach(li => li.onclick = () => {
+      const l = byName[li.dataset.name]; if (!l) return;
+      map.flyToBounds(boundsOf(l), { padding: [40, 40], maxZoom: 11 }); l.openPopup();
+    });
+  }
+  function selectTrip(t) {
+    selectedTrip = t;
+    restyle(); renderTrips();
+    if (t && t.places.length) {
+      const b = L.latLngBounds([]);
+      t.places.forEach(n => byName[n] && b.extend(boundsOf(byName[n])));
+      if (b.isValid()) map.flyToBounds(b, { padding: [50, 50], maxZoom: 10 });
+    }
+  }
+  let editing = null;
+  function editTrip(t) {
+    editing = t;
+    form.querySelector('#t-name').value = t?.name || '';
+    form.querySelector('#t-start').value = t?.start_date || '';
+    form.querySelector('#t-end').value = t?.end_date || '';
+    form.querySelector('.places').innerHTML = placeNames.slice().sort().map(n =>
+      `<label><input type="checkbox" value="${Planner.esc(n)}" ${t?.places.includes(n) ? 'checked' : ''}>${Planner.esc(n)}${Planner.state.status[n] ? chip(Planner.state.status[n].status) : ''}</label>`).join('');
+    form.querySelector('.del').hidden = !t;
+    form.hidden = false; tripList.hidden = true; tripBar.hidden = true; document.getElementById('tags').hidden = true;
+    form.querySelector('#t-name').focus();
+  }
+  const closeForm = () => { form.hidden = true; tripList.hidden = false; tripBar.hidden = false; document.getElementById('tags').hidden = false; editing = null; };
+  document.getElementById('new-trip').onclick = () => editTrip(null);
+  form.querySelector('.cancel').onclick = closeForm;
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const row = {
+      name: form.querySelector('#t-name').value.trim(),
+      start_date: form.querySelector('#t-start').value || null,
+      end_date: form.querySelector('#t-end').value || null,
+      places: [...form.querySelectorAll('.places input:checked')].map(i => i.value)
+    };
+    const q = editing ? Planner.db.from('trips').update(row).eq('id', editing.id).select().single()
+                      : Planner.db.from('trips').insert(row).select().single();
+    const { data, error } = await q;
+    if (error) return alert('Could not save: ' + error.message);
+    closeForm(); await loadTrips(); selectTrip(trips.find(t => t.id === data.id));
+  };
+  form.querySelector('.del').onclick = async () => {
+    if (!editing || !confirm(`Delete the trip "${editing.name}"?`)) return;
+    const { error } = await Planner.db.from('trips').delete().eq('id', editing.id);
+    if (error) return alert('Could not delete: ' + error.message);
+    closeForm(); selectedTrip = null; await loadTrips(); restyle();
+  };
+  window.addEventListener('focus', () => { if (Planner.state.user && form.hidden) loadTrips(); });
+  Planner.onChange(st => {
+    if (st.user) {
+      account.innerHTML = `<span>Logged in as <b>${Planner.esc(st.name)}</b></span><button class="pl-btn ghost small">Log out</button>`;
+      account.querySelector('button').onclick = Planner.logout;
+      tabs.hidden = false;
+      loadTrips();
+    } else {
+      account.innerHTML = `<span>Planning a trip?</span><button class="pl-btn small">Log in</button>`;
+      account.querySelector('button').onclick = Planner.login;
+      tabs.hidden = true; showTab('places'); trips = [];
+    }
+    renderTags();
+    restyle();
+    if (openLayer && openLayer.isPopupOpen()) { openLayer.setPopupContent(openLayer.popupFn()); Planner.bindStatus(openLayer.getPopup().getElement()); }
+  });
+
+});
+</script>
+</body>
+</html>
