@@ -87,11 +87,9 @@
   .hide-shields .road-shield { display: none; }
   .pass-icon svg { display: block; overflow: visible; }
   .lbl-pass { color: #444; font-size: 12px; }
-  .hide-pass-labels .lbl-pass { display: none; }
-  .hide-passes .pass-icon, .hide-passes .lbl-pass { display: none; }
+  .lbl-off { visibility: hidden; }
   .leaflet-popup-content a.pass-more { color: #8a2a1b; }
   .lbl-pad { color: #6b4e00; font-size: 12px; }
-  .hide-pad-labels .lbl-pad { display: none; }
   .leaflet-popup-content a.pad-more { color: #8a6400; }
   .leaflet-popup-content .pad-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .leaflet-popup-content .pad-src { font-size: 12px; color: #888; margin-top: 6px; max-width: 260px; }
@@ -138,7 +136,7 @@
 <script src="js/planner.js"></script>
 <script>
 const SA = [[-35.2, 16.3], [-22.0, 33.0]];
-const map = L.map('map', { zoomSnap: 0.25, minZoom: 4, maxZoom: 16 }).fitBounds(SA);
+const map = L.map('map', { zoomSnap: 0.25, minZoom: 4, maxZoom: 16, renderer: L.canvas({ padding: 0.3, tolerance: 4 }) }).fitBounds(SA);
 
 // Base maps (plain paper by default, like the QGIS project)
 const bases = {
@@ -153,7 +151,7 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
@@ -170,9 +168,28 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     }
   });
 
+  // Biomes (RESOLVE Ecoregions 2017): off by default, downloaded the first time it is switched on
+  const BIOMES = {
+    'Montane Grasslands & Shrublands': '#c9b458',
+    'Deserts & Xeric Shrublands': '#d9a27a',
+    'Tropical & Subtropical Grasslands, Savannas & Shrublands': '#a9b665',
+    'Mediterranean Forests, Woodlands & Scrub': '#a98bb5',
+    'Tropical & Subtropical Moist Broadleaf Forests': '#5f9e7f',
+    'Mangroves': '#4f8f9e'
+  };
+  const biomes = L.geoJSON(null, {
+    style: f => ({ color: '#fff', weight: 0.6, fillColor: BIOMES[f.properties.biome], fillOpacity: 0.45 }),
+    onEachFeature: (f, l) => l.bindTooltip(`<b>${escH(f.properties.name)}</b><br>${escH(f.properties.biome)}`, { sticky: true })
+  });
+  let biomesLoading = null;
+  biomes.on('add', () => {
+    biomesLoading ||= get('biomes').then(d => biomes.addData(d)).catch(() => { biomesLoading = null; });
+    biomesLoading.then(() => biomes.bringToBack()); // under parks, roads and dots
+  });
+
   // Mask that fades everything outside the selected province
   map.createPane('mask').style.zIndex = 450;
-  const mask = L.polygon([], { pane: 'mask', stroke: false, fillColor: '#f4f1ea', fillOpacity: 0.88, interactive: false });
+  const mask = L.polygon([], { pane: 'mask', renderer: L.svg({ pane: 'mask' }), stroke: false, fillColor: '#f4f1ea', fillOpacity: 0.88, interactive: false });
 
   const rivers = L.geoJSON(riv, {
     style: f => ({ color: '#3a7dc9', weight: f.properties.major ? 2.4 : 1.4, lineCap: 'round' }),
@@ -262,8 +279,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
         .bindPopup(`<b>${escH(p.name)}</b><table>
           <tr><td>Surface</td><td>${escH(p.surface)}</td></tr>
           <tr><td>Province</td><td>${escH(p.province || '–')}</td></tr></table>
-          <a class="more pass-more" href="${escH(p.url)}" target="_blank" rel="noopener">Read about this pass &rarr;</a>`)
-        .bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [6, -2], className: 'lbl lbl-pass' });
+          <a class="more pass-more" href="${escH(p.url)}" target="_blank" rel="noopener">Read about this pass &rarr;</a>`);
     }
   });
   const allPasses = passLayer.getLayers();
@@ -313,7 +329,6 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
         ${p.link ? `<a class="more pad-more" href="${escH(p.link)}" target="_blank" rel="noopener">More about this stall &rarr;</a><br>` : ''}
         ${p.osm ? `<a class="more pad-more" href="${escH(p.osm)}" target="_blank" rel="noopener">On OpenStreetMap &rarr;</a>` : ''}
         <div class="pad-src">Sources: ${escH(p.sources)}</div>`, { maxWidth: 300 });
-      m.bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [6, 0], className: 'lbl lbl-pad' });
       return m;
     }
   });
@@ -324,22 +339,19 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
 
   [provinces, rivers, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
-    'Provinces': provinces, 'Rivers': rivers, 'National roads': roadLayer, 'SANParks': parkLayer, 'Cities': cityLayer,
+    'Provinces': provinces, 'Biomes': biomes, 'Rivers': rivers, 'National roads': roadLayer, 'SANParks': parkLayer, 'Cities': cityLayer,
     '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer,
     'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
     'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
   }, { collapsed: true }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
 
-  // Park labels only when zoomed in enough to read them
+  // Park, lodge and road labels only when zoomed in enough to read them
   const toggleLabels = () => {
     const el = document.getElementById('map');
     el.classList.toggle('hide-park-labels', map.getZoom() < 7);
     el.classList.toggle('hide-lodge-labels', map.getZoom() < 11);
-    el.classList.toggle('hide-pass-labels', map.getZoom() < 10);
-    el.classList.toggle('hide-passes', map.getZoom() < 6.5);
     el.classList.toggle('hide-shields', map.getZoom() < 5.5);
-    el.classList.toggle('hide-pad-labels', map.getZoom() < 10);
   };
   map.on('zoomend', toggleLabels); toggleLabels();
 
@@ -381,6 +393,44 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const sel = document.getElementById('province');
   Object.keys(provByName).sort().forEach(n => sel.add(new Option(n, n)));
   sel.addEventListener('change', () => showProvince(sel.value));
+  // Passes and padstalle: only those in view are on the map, and only from these zooms
+  const ZOOM = { topStalls: 7, stalls: 9, passes: 9, names: 10 };
+  const setName = (l, cls, offset, permanent) => {
+    if (l.namePermanent === permanent) return;
+    l.namePermanent = permanent;
+    l.unbindTooltip().bindTooltip(escH(l.feature.properties.name),
+      { permanent, direction: 'right', offset, className: permanent ? 'lbl ' + cls : '' });
+  };
+  function refreshDetail() {
+    const z = map.getZoom(), view = map.getBounds().pad(0.2), names = z >= ZOOM.names;
+    const show = (group, layers, cls, offset, test) => layers.forEach(l => {
+      const p = l.feature.properties;
+      const on = test(p) && (!current || p.province === current) && view.contains(l.getLatLng());
+      if (on) { setName(l, cls, offset, names); if (!group.hasLayer(l)) group.addLayer(l); }
+      else if (group.hasLayer(l)) group.removeLayer(l);
+    });
+    show(passLayer, allPasses, 'lbl-pass', [6, -2], () => z >= ZOOM.passes);
+    show(padLayer, allPads, 'lbl-pad', [6, 0], p => z >= (p.mentions >= 2 ? ZOOM.topStalls : ZOOM.stalls));
+    declutter();
+  }
+  // Where labels overlap, keep only the most important one
+  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
+  function declutter() {
+    const kept = [], off = [], all = RANK.flatMap(c => [...map.getPane('mapPane').querySelectorAll(c)]);
+    all.forEach(el => {
+      const a = el.getBoundingClientRect();
+      if (!a.width) return;
+      if (kept.some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)) off.push(el);
+      else kept.push(a);
+    });
+    all.forEach(el => el.classList.remove('lbl-off'));
+    off.forEach(el => el.classList.add('lbl-off'));
+  }
+  map.on('moveend', refreshDetail);
+  map.on('overlayadd overlayremove', declutter);
+  document.fonts?.ready.then(declutter);
+  refreshDetail();
+
   const start = decodeURIComponent(location.hash.slice(1));
   if (provByName[start]) { sel.value = start; showProvince(start); }
 
@@ -395,10 +445,9 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     keep(parkLayer, allParks, p => inProv(p.name));
     keep(abLayer, allAb, p => inProv(p.name));
     keep(lodgeLayer, allLodges, p => !name || (resProv[p.reserve] || '').split(';').includes(name));
-    keep(passLayer, allPasses, p => !name || p.province === name);
-    keep(padLayer, allPads, p => !name || p.province === name);
     keep(cityLayer, allCities, p => !name || p.province === name);
     keep(provinces, allProvs, p => !name || p.name === name);
+    refreshDetail();
     filterList();
     const n = list.querySelectorAll('li[data-kind=park]:not([hidden])').length;
     const a = list.querySelectorAll('li[data-kind=ab]:not([hidden])').length;
