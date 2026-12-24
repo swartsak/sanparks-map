@@ -7,38 +7,41 @@
 <title>SANParks Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="theme.css">
 <style>
-  :root { --ink: #222; --muted: #666; --park: #2f5d23; --river: #1f5a9c; --paper: #f4f1ea; --ab: #a0521d; }
+  :root { --muted: var(--ink-soft); --paper: #f5edda; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font-family: 'Source Sans 3', 'Myriad Pro', sans-serif; color: var(--ink); }
   body { display: flex; }
-  #side { width: 290px; flex: none; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #ddd; z-index: 2; }
-  #side header { padding: 16px 16px 8px; }
-  #side h1 { margin: 0; font-size: 20px; font-weight: 700; }
-  #side p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
-  #province { margin: 8px 16px 0; padding: 7px 8px; font: inherit; font-size: 15px; font-weight: 600; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
-  #search { margin: 8px 16px; padding: 7px 10px; font: inherit; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; }
-  #list { list-style: none; margin: 0; padding: 0 0 8px; overflow-y: auto; flex: 1; }
-  #list li { padding: 6px 16px; font-size: 15px; cursor: pointer; }
-  #list li:hover, #list li.active { background: #eef3ea; color: var(--park); }
-  #list li small { display: block; color: var(--muted); font-size: 13px; }
+  #side { width: 330px; flex: none; display: flex; flex-direction: column; z-index: 2; padding: 6px 8px 12px; color: var(--ivory); font-family: var(--read);
+    background: url(theme/wood.webp); box-shadow: 3px 0 9px rgba(0,0,0,.5); }
+  #side::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; box-shadow: inset 0 0 34px 6px rgba(0,0,0,.65); }
+  #side header { padding: 18px 0 6px; position: relative; z-index: 2; }
+  #side h1 { font-size: 24px; letter-spacing: .04em; }
+  #side p { margin: 8px 0 0; font-size: 17px; text-align: center; }
+  #province, #search { margin: 6px 0; height: 36px; font: 17px var(--read); border-radius: 0; }
+  #province { padding: 0; appearance: none; background: none; font: 600 15px var(--title); cursor: pointer; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  #province option { background: var(--pewter); color: var(--ivory); font-family: var(--read); }
+  #search { padding: 0 12px; }
+  #list, #trip-list, #tags, #trip-form { list-style: none; margin: 6px 0 0; padding: 0 0 10px; overflow-y: auto; flex: 1; border: 1px solid #0d0805; box-shadow: 0 0 0 1px var(--brass-dark), inset 0 0 26px rgba(150,95,35,.6); }
+  #list li { padding: 5px 14px; font-size: 18px; line-height: 1.2; cursor: pointer; }
+  #list li small { display: block; color: var(--ink-soft); font-size: 15px; }
+  #list li:hover { background: rgba(189,142,82,.4); }
   #list li.ab { color: var(--ab); }
-  #list li.ab:hover, #list li.ab.active { background: #f6ece2; color: var(--ab); }
-  #list li.group { padding: 12px 16px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: default; }
-  #list li.group:hover { background: none; color: var(--muted); }
+  #list li.active { color: var(--ink); background: linear-gradient(#c9973f, #e2bb66 30%, #d9ae55); box-shadow: inset 0 2px 5px rgba(60,30,5,.65), inset 0 -1px 0 #f3d891; }
+  #list li.active small { color: #452c10; }
+  #list li.group, #list li.group:hover, #tags h3 { margin: 8px 8px 4px; padding: 0; height: 28px; text-align: center; font: 600 13px/18px var(--title); letter-spacing: .06em; color: var(--ivory); cursor: default; background: none; filter: drop-shadow(0 2px 2px rgba(60,30,5,.6)); }
   #map { flex: 1; background: var(--paper); }
   .leaflet-container { font-family: inherit; }
   .lbl { background: none; border: none; box-shadow: none; padding: 0; white-space: nowrap; }
   .lbl::before { display: none; }
   .lbl-prov { color: #555; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
-  .lbl-park { color: var(--park); font-size: 13px; font-style: italic; }
-  .lbl-city { color: var(--ink); font-size: 14px; font-weight: 600; }
-  .lbl-ab { color: var(--ab); font-size: 13px; font-style: italic; }
-  .lbl-lodge { color: var(--ab); font-size: 12px; }
-  .leaflet-popup-content { font-size: 15px; line-height: 1.35; margin: 12px 14px; }
-  .leaflet-popup-content b { font-size: 16px; }
+  .lbl-park { color: #2f5d23; font-size: 13px; font-style: italic; }
+  .lbl-city { color: #222; font-size: 14px; font-weight: 600; }
+  .lbl-ab { color: #a0521d; font-size: 13px; font-style: italic; }
+  .lbl-lodge { color: #a0521d; font-size: 12px; }
   .leaflet-popup-content table { margin-top: 6px; border-collapse: collapse; }
   .leaflet-popup-content td { padding: 1px 10px 1px 0; vertical-align: top; }
   .leaflet-popup-content td:first-child { color: var(--muted); }
@@ -47,40 +50,41 @@
   .leaflet-popup-content a.ab-more { color: var(--ab); }
   .leaflet-popup-content ul { margin: 4px 0 0; padding-left: 18px; }
   .hide-park-labels .lbl-park, .hide-park-labels .lbl-ab { display: none; }
-  #account { padding: 2px 16px 4px; font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 30px; }
+  #account { padding: 2px 0 4px; font-size: 17px; display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 30px; }
   #tabs[hidden] { display: none; }
-  #tabs { display: flex; margin: 4px 16px 0; border-bottom: 1px solid #ddd; }
-  #tabs button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; padding: 6px; border: none; background: none; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
-  #tabs button.on { color: var(--park); border-bottom-color: var(--park); }
+  #tabs { display: flex; gap: 4px; margin: 6px 0 0; }
+  #tabs button { flex: 1; height: 38px; padding: 4px 0 0; border: 0 solid transparent; border-width: 0 30px; border-image: url(theme/tab-off.webp) 0 60 0 60 fill / 0 30px stretch; background: none; font: 600 16px var(--title); color: var(--ivory); text-shadow: 0 1px 1px #000; cursor: pointer; }
+  #tabs button:hover { color: #fff; }
+  #tabs button.on { border-image-source: url(theme/tab.webp); color: var(--ink); text-shadow: none; }
   .pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .pane[hidden] { display: none; }
-  .chip { display: inline-block; font-size: 11px; font-weight: 600; color: #fff; border-radius: 9px; padding: 0 7px; margin-left: 6px; vertical-align: 2px; }
-  #trip-bar { padding: 10px 16px 6px; }
-  #trip-list { list-style: none; margin: 0; padding: 0 0 8px; overflow-y: auto; flex: 1; }
-  #trip-list li { padding: 8px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
-  #trip-list li:hover, #trip-list li.active { background: #eef3ea; }
-  #trip-list .tn { font-weight: 600; font-size: 16px; }
-  #trip-list .td { font-size: 14px; color: var(--ink); }
-  #trip-list .tp { font-size: 13px; color: var(--muted); }
-  #trip-list .tb { font-size: 12px; color: #888; margin-top: 2px; }
+  #trip-bar { padding: 8px 0 2px; }
+  #trip-list[hidden], #tags[hidden], #trip-form[hidden] { display: none; }
+  #trip-list li { padding: 8px 14px; cursor: pointer; border-bottom: 1px solid rgba(139,94,42,.45); }
+  #trip-list li:hover { background: rgba(189,142,82,.4); }
+  #trip-list li.active { background: linear-gradient(#c9973f, #e2bb66 14%, #d9ae55); box-shadow: inset 0 2px 5px rgba(60,30,5,.65); }
+  #trip-list .tn { font: 600 17px/1.25 var(--title); }
+  #trip-list .td, #tags li { font-size: 17px; }
+  #trip-list .tp, #trip-list .tb, #tags .tp { font-size: 15px; color: #452c10; }
+  #trip-list .tb { margin-top: 2px; }
   #trip-list .te { margin-top: 6px; }
-  #trip-form { padding: 10px 16px; overflow-y: auto; flex: 1; }
-  #trip-form[hidden] { display: none; }
-  #trip-form label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
-  #trip-form input[type=text], #trip-form input[type=date] { width: 100%; padding: 6px 8px; font: inherit; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; }
+  #trip-form { padding: 6px 12px 12px; }
+  #trip-form label { display: block; font-size: 17px; margin: 8px 0 3px; }
+  #trip-form input:not([type=checkbox]) { width: 100%; height: 34px; padding: 0 8px; }
+  #trip-form input[type=date] { font-size: 15px; padding: 0 4px; }
   #trip-form .dates { display: flex; gap: 8px; }
-  #trip-form .dates > div { flex: 1; }
-  #trip-form .places { max-height: 260px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; }
-  #trip-form .places label { display: flex; gap: 6px; align-items: center; color: var(--ink); font-size: 14px; margin: 3px 0; cursor: pointer; }
-  #trip-form .row { display: flex; gap: 8px; margin-top: 12px; }
-  #trip-form .row .del { margin-left: auto; border-color: #b00020; color: #b00020; background: #fff; }
-  #tags { padding: 4px 16px 12px; border-top: 1px solid #eee; overflow-y: auto; max-height: 40%; }
-  #tags[hidden] { display: none; }
-  #tags h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  #tags .tg { margin: 6px 0; }
+  #trip-form .dates > div { flex: 1; min-width: 0; }
+  #trip-form .places { max-height: 260px; overflow-y: auto; border: 1px solid #0d0805; background: #e2cba4; box-shadow: inset 0 2px 6px rgba(43,20,5,.6), 0 0 0 1px var(--brass-dark); padding: 4px 8px; }
+  #trip-form .places label { display: flex; gap: 8px; align-items: center; margin: 4px 0; cursor: pointer; line-height: 1.15; }
+  #trip-form .places .chip { margin-left: auto; padding: 0 5px; font-size: 11px; }
+  #trip-form .row { display: flex; gap: 6px; margin-top: 12px; }
+  #trip-form .row .pl-btn { font-size: 13px; padding: 0 3px; }
+  #trip-form .row .del { margin-left: auto; }
+  #tags { flex: 0 1 auto; max-height: 40%; }
+  #tags .tg, #tags > .tp { margin: 8px 14px; text-align: left; }
   #tags .tg .chip { margin-left: 0; }
-  #tags ul { list-style: none; margin: 2px 0 0; padding: 0; }
-  #tags li { font-size: 14px; padding: 2px 0; cursor: pointer; }
+  #tags ul { list-style: none; margin: 3px 0 0; padding: 0; }
+  #tags li { padding: 2px 0; cursor: pointer; }
   #tags li:hover { color: var(--park); }
   .hide-lodge-labels .lbl-lodge { display: none; }
   .road-shield { background: #fff; color: #222; border: 1.5px solid #c25e00; border-radius: 3px; font-size: 11px; font-weight: 700; line-height: 14px; text-align: center; padding: 0 3px; white-space: nowrap; }
@@ -88,37 +92,43 @@
   .pass-icon svg { display: block; overflow: visible; }
   .lbl-pass { color: #444; font-size: 12px; }
   .lbl-off { visibility: hidden; }
-  .leaflet-popup-content a.pass-more { color: #8a2a1b; }
+  .leaflet-popup-content a.pass-more { color: #741e11; }
   .lbl-pad { color: #6b4e00; font-size: 12px; }
-  .leaflet-popup-content a.pad-more { color: #8a6400; }
-  .leaflet-popup-content .pad-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
-  .leaflet-popup-content .pad-src { font-size: 12px; color: #888; margin-top: 6px; max-width: 260px; }
+  .leaflet-popup-content a.pad-more { color: #533800; }
+  .leaflet-popup-content .pad-note { font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .leaflet-popup-content .pad-src { font-size: 14px; color: var(--muted); margin-top: 6px; max-width: 260px; }
   @media (max-width: 700px) {
     body { flex-direction: column-reverse; }
-    #side { width: 100%; height: 38%; border-right: none; border-top: 1px solid #ddd; }
+    #side { width: 100%; height: 38%; padding: 2px 4px; }
+    #side header { padding: 0; }
+    #side h1 { font-size: 19px; }
+    #province, #search { margin: 3px 0; }
+    #side p { display: none; }
+    #trips { overflow-y: auto; }
+    #trip-list, #tags, #trip-form { flex: none; max-height: none; overflow: visible; }
   }
 </style>
 </head>
 <body>
-<aside id="side">
+<aside id="side" class="cabinet">
   <header>
-    <h1>SANParks</h1>
+    <h1 class="plate">SANParks</h1>
     <p>21 national parks and 2 &amp;Beyond reserves</p>
   </header>
   <div id="account"></div>
   <div id="tabs" hidden><button data-tab="places" class="on">Places</button><button data-tab="trips">Trips</button></div>
   <div class="pane" id="places">
-    <select id="province" aria-label="Province">
+    <select id="province" class="plaque" aria-label="Province">
       <option value="">All of South Africa</option>
     </select>
     <input id="search" type="search" aria-label="Search parks">
-    <ul id="list"></ul>
+    <ul id="list" class="sheet"></ul>
   </div>
   <div class="pane" id="trips" hidden>
     <div id="trip-bar"><button id="new-trip" class="pl-btn small">New trip</button></div>
-    <ul id="trip-list"></ul>
-    <div id="tags"></div>
-    <form id="trip-form" hidden>
+    <ul id="trip-list" class="sheet"></ul>
+    <div id="tags" class="sheet"></div>
+    <form id="trip-form" class="sheet" hidden>
       <label for="t-name">Trip name</label><input id="t-name" type="text" required>
       <div class="dates">
         <div><label for="t-start">Start</label><input id="t-start" type="date"></div>
@@ -137,6 +147,9 @@
 <script>
 const SA = [[-35.2, 16.3], [-22.0, 33.0]];
 const map = L.map('map', { zoomSnap: 0.25, minZoom: 4, maxZoom: 16, renderer: L.canvas({ padding: 0.3, tolerance: 4 }) }).fitBounds(SA);
+
+// Keep popups clear of the zoom buttons
+L.Popup.mergeOptions({ autoPanPaddingTopLeft: map.getSize().x < 500 ? [6, 88] : [56, 10], autoPanPaddingBottomRight: [6, 10] });
 
 // Base maps (plain paper by default, like the QGIS project)
 const bases = {
@@ -160,7 +173,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
-    style: { color: '#555', weight: 1, fillColor: '#f4f1ea', fillOpacity: 0, interactive: false },
+    style: { color: '#555', weight: 1, fillColor: '#f5edda', fillOpacity: 0, interactive: false },
     onEachFeature: (f, l) => {
       provByName[f.properties.name] = l;
       l.bindTooltip(f.properties.name, {
@@ -189,7 +202,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
 
   // Mask that fades everything outside the selected province
   map.createPane('mask').style.zIndex = 450;
-  const mask = L.polygon([], { pane: 'mask', renderer: L.svg({ pane: 'mask' }), stroke: false, fillColor: '#f4f1ea', fillOpacity: 0.88, interactive: false });
+  const mask = L.polygon([], { pane: 'mask', renderer: L.svg({ pane: 'mask' }), stroke: false, fillColor: '#f5edda', fillOpacity: 0.88, interactive: false });
 
   const rivers = L.geoJSON(riv, {
     style: f => ({ color: '#3a7dc9', weight: f.properties.major ? 2.4 : 1.4, lineCap: 'round' }),
@@ -366,7 +379,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     li.onclick = () => { const l = byName[p.name]; map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
     list.appendChild(li);
   };
-  const group = text => { const li = document.createElement('li'); li.className = 'group'; li.textContent = text; list.appendChild(li); return li; };
+  const group = text => { const li = document.createElement('li'); li.className = 'group plaque'; li.textContent = text; list.appendChild(li); return li; };
   group('National parks');
   parks.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
     .forEach(p => addItem(p, 'park', `${fmt(p.area_km2)} km²`));
@@ -517,7 +530,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
       const names = Object.keys(st).filter(n => st[n].status === k).sort();
       return names.length ? `<div class="tg">${chip(k)}<ul>${names.map(n => `<li data-name="${Planner.esc(n)}">${Planner.esc(n)}</li>`).join('')}</ul></div>` : '';
     }).join('');
-    el.innerHTML = `<h3>Tags</h3>` + (groups || '<p class="tp">Click a park on the map to tag it.</p>');
+    el.innerHTML = `<h3 class="plaque">Tags</h3>` + (groups || '<p class="tp">Click a park on the map to tag it.</p>');
     el.querySelectorAll('li[data-name]').forEach(li => li.onclick = () => {
       const l = byName[li.dataset.name]; if (!l) return;
       map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup();

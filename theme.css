@@ -1,0 +1,120 @@
+/* Shared look: mahogany, pewter, brass and parchment. Artwork in theme/ is built by Claude/make_theme_art.py. */
+:root {
+  --wood-dark: #210c08; --wood: #2e1508; --wood-lit: #652e08;
+  --pewter: #363126; --pewter-dark: #2b281b; --brass: #94866b; --brass-dark: #4a4131;
+  --sheet: #d8be96; --sheet-mid: #ceb294; --sheet-edge: #bd8e52;
+  --ivory: #f0dfb8; --ink: #2b1a0c; --ink-soft: #573a1b;
+  --park: #264d1c; --ab: #6a2a0b;
+  --title: 'Cinzel', 'Times New Roman', serif;
+  --read: 'EB Garamond', Georgia, serif;
+}
+
+/* Engraved pewter buttons */
+.pl-btn {
+  min-height: 34px; padding: 0 2px; border-style: solid; border-width: 8px 26px; border-color: transparent; border-radius: 0;
+  border-image: url(theme/button.webp) 16 56 fill / 8px 28px stretch; background: none;
+  font: 600 15px/18px var(--title); color: var(--ivory); text-shadow: 0 1px 1px #000; cursor: pointer;
+}
+.pl-btn.small { font-size: 14px; }
+.pl-btn:hover { border-image-source: url(theme/button-hover.webp); color: var(--ink); text-shadow: 0 1px 0 #d9d1c3; }
+.pl-btn:active { border-image-source: url(theme/button-pressed.webp); color: var(--ivory); text-shadow: 0 1px 1px #000; padding-top: 1px; }
+.pl-btn:disabled { border-image-source: url(theme/button-disabled.webp); color: #35312c; text-shadow: none; opacity: 1; cursor: default; }
+:focus-visible { outline: 2px solid #f2c65a; outline-offset: 2px; }
+
+/* Small slabs: zoom, status and form buttons */
+.pl-status button, #trip-form .row .pl-btn, .leaflet-container .leaflet-bar a {
+  border: 6px solid transparent; border-image: url(theme/slab.webp) 14 fill / 7px stretch; border-radius: 0; background: none;
+  color: var(--ivory); text-shadow: 0 1px 1px #000; font-family: var(--title); font-weight: 600; cursor: pointer;
+}
+.pl-status button:hover, #trip-form .row .pl-btn:hover, .leaflet-container .leaflet-bar a:hover { border-image-source: url(theme/slab-hover.webp); color: var(--ink); text-shadow: 0 1px 0 #d9d1c3; }
+.pl-status button:active, #trip-form .row .pl-btn:active, .leaflet-container .leaflet-bar a:active { border-image-source: url(theme/slab-pressed.webp); color: var(--ivory); text-shadow: 0 1px 1px #000; }
+
+/* Title plate */
+.plate {
+  border-style: solid; border-width: 0 56px; border-image: url(theme/title-plate.webp) 0 124 fill / 0 62px stretch;
+  height: 58px; line-height: 56px; margin: 0; text-align: center; white-space: nowrap;
+  font-family: var(--title); font-weight: 700; color: var(--ivory); text-shadow: 0 2px 2px #000;
+}
+
+.plate.wrap { height: auto; min-height: 58px; padding: 8px 0 10px; line-height: 1.15; white-space: normal; display: grid; place-items: center; }
+@media (max-width: 700px) { .plate { height: 40px; line-height: 38px; border-width: 0 40px; border-image-width: 0 43px; } .plate.wrap { min-height: 44px; } }
+
+/* Wooden cabinet frame with carved corners */
+.cabinet { position: relative; border: 18px solid var(--wood); border-image: url(theme/frame.webp) 20 / 18px round; }
+.cabinet::before { content: ''; position: absolute; inset: -16px; pointer-events: none; z-index: 1;
+  background: url(theme/corner-tl.webp) 0 0 / 80px no-repeat, url(theme/corner-tr.webp) 100% 0 / 80px no-repeat, url(theme/corner-bl.webp) 0 100% / 80px no-repeat, url(theme/corner-br.webp) 100% 100% / 80px no-repeat; }
+@media (max-width: 700px) { .cabinet { border-width: 8px; border-image: url(theme/frame-thin.webp) 12 / 8px round; } .cabinet::before { display: none; } }
+
+/* Small plaque */
+.plaque { border-style: solid; border-color: transparent; border-width: 5px 16px; border-image: url(theme/plaque.webp) 10 32 fill / 5px 16px stretch; font-family: var(--title); font-weight: 600; color: var(--ivory); text-shadow: 0 1px 1px #000; }
+select.plaque { border-width: 5px 32px 5px 16px; border-image: url(theme/plaque-arrow.webp) 10 60 10 32 fill / 5px 30px 5px 16px stretch; }
+
+/* Parchment and scrollbars */
+.sheet { background: var(--sheet) url(theme/parchment.webp); color: var(--ink); font-family: var(--read); }
+:is(.sheet, .places)::-webkit-scrollbar { width: 16px; }
+:is(.sheet, .places)::-webkit-scrollbar-track { background: linear-gradient(90deg, #120904, #3d1c0a 25%, #54290e 50%, #3d1c0a 75%, #120904); border-left: 1px solid var(--brass-dark); }
+:is(.sheet, .places)::-webkit-scrollbar-thumb { border: 4px solid transparent; border-image: url(theme/grip.webp) 8 fill / 4px stretch; }
+@supports not selector(::-webkit-scrollbar) { .sheet, .places { scrollbar-color: #7d7868 var(--wood); } }
+
+/* Form fields, tick boxes */
+input:not([type=checkbox]):not([type=radio]), textarea { color: var(--ink); font: 17px var(--read); border: 1px solid #0d0805; border-radius: 0; background: #e2cba4; box-shadow: inset 0 2px 6px rgba(43,20,5,.6), 0 0 0 1px var(--brass-dark); }
+input[type=checkbox], input[type=radio] { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; background: url(theme/box.webp) center / 20px; cursor: pointer; }
+input[type=checkbox]:checked { background-image: url(theme/box-on.webp); }
+input[type=radio] { background-image: url(theme/round.webp); border-radius: 50%; }
+input[type=radio]:checked { background-image: url(theme/round-on.webp); }
+
+/* Login box */
+.pl-modal { position: fixed; inset: 0; background: rgba(15,6,2,.6); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+.pl-box { width: min(380px, 94vw); padding: 16px 20px 20px; border: 18px solid var(--wood); border-image: url(theme/frame.webp) 20 / 18px round;
+  background: var(--sheet) url(theme/parchment.webp); color: var(--ink); font-family: var(--read); box-shadow: 0 10px 34px rgba(0,0,0,.7), inset 0 0 34px rgba(150,95,35,.6); }
+.pl-box h2 { font-size: 20px; margin: 0 0 10px; }
+.pl-box label { display: block; font-size: 17px; margin: 10px 0 3px; }
+.pl-box input { width: 100%; height: 38px; padding: 0 10px; }
+.pl-box .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.pl-box .err { color: #741e11; font-size: 16px; margin-top: 10px; min-height: 1.2em; }
+
+/* Status buttons (want, planned, visited) and tags: enamel colour when set */
+.pl-status { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 10px; }
+.pl-status button { font-size: 12px; line-height: 16px; min-height: 30px; padding: 0 3px; }
+.pl-status button.on, .pl-status button.on:hover { border: 2px solid #15100a !important; border-image: none; padding: 4px 7px; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.7);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), inset 0 7px 8px rgba(255,255,255,.12), inset 0 -6px 8px rgba(0,0,0,.25), 0 0 0 1px var(--brass); }
+.chip { display: inline-block; flex: none; white-space: nowrap; font: 600 12px/18px var(--title); color: #fff; padding: 0 8px; margin-left: 6px; vertical-align: 2px; border: 1px solid #15100a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 0 0 1px var(--brass); }
+.pl-status button.on[data-st=want], .chip[style*="d99a1e"] { color: var(--ink); text-shadow: none; }
+.pl-by { font-size: 15px; color: var(--ink-soft); margin-top: 6px; }
+
+/* Map frame and controls */
+.leaflet-container#map { border: 12px solid var(--wood); border-image: url(theme/frame-thin.webp) 12 / 12px round; }
+.leaflet-container .leaflet-bar { border: 0; border-radius: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.leaflet-container .leaflet-bar a { width: 34px; height: 34px; font: 700 24px/20px 'Source Sans 3', sans-serif; text-indent: 0; }
+.leaflet-container .leaflet-bar a.leaflet-disabled { color: #a79e91; cursor: default; border-image-source: url(theme/slab-pressed.webp); }
+.leaflet-container .leaflet-control-layers { border: 0; border-radius: 0; background: none; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.leaflet-container .leaflet-control-layers-toggle { width: 40px; height: 40px; box-sizing: border-box; border: 7px solid transparent; border-image: url(theme/slab.webp) 14 fill / 7px stretch; background: none; position: relative; }
+.leaflet-container .leaflet-control-layers-toggle:hover { border-image-source: url(theme/slab-hover.webp); }
+.leaflet-container .leaflet-control-layers-toggle::after { content: ''; position: absolute; inset: 0; background: center / 24px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23150f08' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M12 12l9 4.5-9 4.5-9-4.5z' fill='%23a08a5c'/%3E%3Cpath d='M12 7.5l9 4.5-9 4.5L3 12z' fill='%23cdb583'/%3E%3Cpath d='M12 3l9 4.500-9 4.500-9-4.500z' fill='%23f0dfb8'/%3E%3C/svg%3E"); }
+.leaflet-container .leaflet-control-layers-expanded { padding: 10px 14px; color: var(--ink); background: var(--sheet) url(theme/parchment.webp); border: 11px solid var(--wood); border-image: url(theme/frame-thin.webp) 12 / 11px round; box-shadow: 0 5px 14px rgba(0,0,0,.5), inset 0 0 22px rgba(150,95,35,.5); }
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; }
+.leaflet-control-layers label { font: 17px/1.25 var(--read); padding: 2px 0; }
+.leaflet-control-layers label > span { display: flex; gap: 8px; align-items: center; }
+.leaflet-control-layers label small { font-size: 15px; color: var(--ink-soft) !important; }
+.leaflet-control-layers [style*="b3261e"] { color: #861a13 !important; }
+.leaflet-control-layers-separator { border-top-color: var(--sheet-edge); }
+.leaflet-container .leaflet-control-attribution { background: rgba(43,40,27,.93); color: var(--ivory); border-top: 1px solid var(--brass); font: 12px/1.35 var(--read); padding: 2px 8px; }
+.leaflet-container .leaflet-control-attribution a { color: #ffd98a; }
+.leaflet-container .leaflet-control-scale-line { background: rgba(43,40,27,.93); color: var(--ivory); border-color: var(--brass); text-shadow: none; font: 13px/1.1 var(--read); }
+.leaflet-tooltip:not(.lbl) { background: var(--sheet); color: var(--ink); border: 1px solid #15100a; border-radius: 0; box-shadow: 0 0 0 1px var(--brass), 0 2px 5px rgba(0,0,0,.4); }
+@media (max-width: 700px) {
+  .leaflet-container#map { border-width: 5px; border-image-width: 5px; }
+  .leaflet-container .leaflet-control-attribution { max-height: 37px; overflow-y: auto; }
+}
+
+/* Map popups: parchment note in a wood and brass frame */
+.leaflet-popup-content-wrapper {
+  background: var(--sheet) url(theme/parchment.webp); color: var(--ink); border-radius: 2px; border: 11px solid var(--wood); border-image: url(theme/frame-thin.webp) 12 / 11px round;
+  box-shadow: 0 5px 14px rgba(0,0,0,.5), inset 0 1px 7px rgba(50,25,5,.75), inset 0 0 22px rgba(150,95,35,.5);
+}
+.leaflet-popup-tip { background: #3a1808; box-shadow: 0 0 0 1px var(--brass); }
+.leaflet-container .leaflet-popup-content { font: 17px/1.35 var(--read); margin: 14px 18px; }
+.leaflet-container .leaflet-popup-content b { font: 700 17px/1.25 var(--title); }
+.leaflet-container .leaflet-popup-content > b:first-child { display: inline-block; padding-right: 16px; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--ink); top: 9px; right: 9px; font: 700 20px/22px var(--read); }
+.leaflet-container a.leaflet-popup-close-button:hover { color: #8a2a1b; }

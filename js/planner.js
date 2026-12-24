@@ -50,32 +50,12 @@
     emit();
   }
 
-  // ---- Login box ----
-  const css = document.createElement('style');
-  css.textContent = `
-    .pl-modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 9999; }
-    .pl-box { background: #fff; padding: 22px 24px; border-radius: 6px; width: min(340px, 92vw); font-family: inherit; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
-    .pl-box h2 { margin: 0 0 14px; font-size: 20px; }
-    .pl-box label { display: block; font-size: 14px; color: #555; margin: 10px 0 3px; }
-    .pl-box input { width: 100%; padding: 8px 10px; font: inherit; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
-    .pl-box .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
-    .pl-box .err { color: #b00020; font-size: 14px; margin-top: 10px; min-height: 1em; }
-    .pl-btn { font: inherit; font-size: 15px; font-weight: 600; padding: 7px 14px; border-radius: 4px; border: 1px solid #2f5d23; background: #2f5d23; color: #fff; cursor: pointer; }
-    .pl-btn.ghost { background: #fff; color: #2f5d23; }
-    .pl-btn.small { font-size: 13px; padding: 3px 9px; }
-    .pl-btn:disabled { opacity: .5; cursor: default; }
-    .pl-status { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
-    .pl-status button { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 12px; border: 1px solid #bbb; background: #fff; color: #444; cursor: pointer; }
-    .pl-status button.on { color: #fff; }
-    .pl-by { font-size: 12px; color: #777; margin-top: 4px; }
-  `;
-  document.head.appendChild(css);
-
+  // ---- Login box (styles in theme.css) ----
   function login() {
     const m = document.createElement('div');
     m.className = 'pl-modal';
     m.innerHTML = `<form class="pl-box">
-      <h2>Log in</h2>
+      <h2 class="plate">Log in</h2>
       <label for="pl-email">Email</label><input id="pl-email" type="email" autocomplete="username" required>
       <label for="pl-pass">Password</label><input id="pl-pass" type="password" autocomplete="current-password" required>
       <div class="err"></div>
