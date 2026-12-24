@@ -54,6 +54,7 @@
   .hide-light-labels .lbl-light, .hide-light-labels .lbl-heritage { display: none; }
   .lbl-heritage { color: #5a3410; font-size: 12px; }
   .heritage svg { display: block; }
+  .leaflet-popup-content .about { margin: 4px 0 6px; line-height: 1.35; }
   .far .heritage svg { transform: scale(.7); }
   .lbl-mcsa { color: #1f3f78; font-size: 12px; }
   .hide-light-labels .lbl-mcsa { display: none; }
@@ -422,7 +423,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
       const rows = [['Declared', p.declared], ['Province', p.province]].map(([k, v]) => `<tr><td>${k}</td><td>${escH(v)}</td></tr>`).join('');
       return L.marker(ll, { title: p.name, riseOnHover: true, zIndexOffset: 550,
         icon: L.divIcon({ className: 'heritage', html: HERITAGE, iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8] }) })
-        .bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>${p.note ? `<div class="pad-note">${escH(p.note)}</div>` : ''}
+        .bindPopup(`<b>${escH(p.name)}</b><div class="about">${escH(p.description)}</div><table>${rows}</table>${p.note ? `<div class="pad-note">${escH(p.note)}</div>` : ''}
           ${p.page ? `<a class="more" href="${escH(p.page)}" target="_blank" rel="noopener">About this site (SAHRA) &rarr;</a><br>` : ''}
           ${p.record ? `<a class="more" href="${escH(p.record)}" target="_blank" rel="noopener">Heritage record (SAHRIS) &rarr;</a>` : ''}`, { maxWidth: 300 })
         .bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [8, 0], className: 'lbl lbl-heritage' });
