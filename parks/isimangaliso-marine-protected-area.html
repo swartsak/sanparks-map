@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>iSimangaliso Marine Protected Area</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="iSimangaliso Marine Protected Area">
+<nav><a class="plaque" href="../map.html#KwaZulu-Natal">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">iSimangaliso Marine Protected Area</h1>
+  
+  <dl class="facts">
+    <div><dt>Area</dt><dd>10 728 km²</dd></div>
+    <div><dt>Where</dt><dd>KwaZulu-Natal North Coast</dd></div>
+    <div><dt>Run by</dt><dd>iSimangaliso Wetland Park Authority</dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>&ldquo;Miracles and Wonder&rdquo;</h2><p>Home of the coelacanth, a fish as old as the dinosaurs. 33 of them, known by their spots, live in the canyons here, the easiest place in the world to reach them. Leatherback and loggerhead turtles nest on the beaches. The first MPAs here date from the 1970s, and the area was carried far out to sea in 2019. It is part of a World Heritage Site.</p></section>
+  <section><h2>What it protects</h2><ul class="others"><li>Coelacanths and their canyons</li><li>Nesting leatherback and loggerhead turtles</li><li>Coral reefs, whale sharks and manta rays</li></ul></section>
+  <p class="src">Facts from <a href="https://www.marineprotectedareas.org.za/isimangaliso-mpa" target="_blank" rel="noopener">Marine Protected Areas South Africa</a>, read 24 December 2026. Fishing rules may apply, so check before you fish or dive.</p>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "iSimangaliso Marine Protected Area";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/protected-areas.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

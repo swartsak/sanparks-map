@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tsitsikamma Marine Protected Area</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="park.css?v=2">
+</head>
+<body data-place="Tsitsikamma Marine Protected Area">
+<nav><a class="plaque" href="../map.html#Eastern Cape">&larr; Back to map</a></nav>
+<main class="cabinet sheet">
+  <h1 class="plate wrap">Tsitsikamma Marine Protected Area</h1>
+  
+  <dl class="facts">
+    <div><dt>Proclaimed</dt><dd>1964</dd></div>
+    <div><dt>Area</dt><dd>293 km²</dd></div>
+    <div><dt>Where</dt><dd>Garden Route</dd></div>
+    <div><dt>Run by</dt><dd>SANParks</dd></div>
+  </dl>
+  <section id="plan"></section>
+  <section><h2>&ldquo;The Heart of MPAs&rdquo;</h2><p>The oldest marine protected area in Africa. It covers about 60 km of cliffs and forest coast between Nature&#x27;s Valley and Eerste Rivier, 5.6 km out to sea. Scientists use it to see what a healthy sea looks like. The Otter Trail follows its shore, and Cape clawless otters do live here.</p></section>
+  <section><h2>What it protects</h2><ul class="others"><li>Roman, dageraad and red steenbras</li><li>Reefs and rock pools protected for over 50 years</li></ul></section>
+  <section><h2>Rules</h2><ul class="others"><li>No fishing, except on 20% of the shore, where people from the local community may fish</li></ul></section>
+  <p class="src">Facts from <a href="https://www.marineprotectedareas.org.za/tsitsikamma-mpa" target="_blank" rel="noopener">Marine Protected Areas South Africa</a>, read 24 December 2026. Rules change, so check before you fish or dive.</p>
+  <section><h2>Map</h2><div id="map"></div></section>
+  
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/planner.js"></script>
+<script src="../js/park-notes.js"></script>
+<script>
+const NAME = "Tsitsikamma Marine Protected Area";
+const map = L.map('map', { scrollWheelZoom: false });
+const bases = {
+  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Topographic': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, attribution: '&copy; OpenStreetMap contributors, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+};
+bases['Satellite'].addTo(map);
+L.control.layers(bases).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false).addAttribution('Border: &copy; OpenStreetMap contributors');
+fetch('../data/protected-areas.geojson').then(r => r.json()).then(d => {
+  const f = d.features.find(f => f.properties.name === NAME);
+  const l = L.geoJSON(f, { style: { color: '#ffe066', weight: 2.5, fill: false } }).addTo(map);
+  map.fitBounds(l.getBounds(), { padding: [20, 20] });
+});
+</script>
+</body>
+</html>

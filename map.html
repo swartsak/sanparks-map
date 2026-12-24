@@ -267,6 +267,10 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const byName = {};
   const boundsOf = l => l.getBounds ? l.getBounds() : l.getLatLng().toBounds(10000); // pins have no bounds
+  const goTo = l => { // open the popup on arrival: opening it earlier stops the flight halfway
+    map.flyToBounds(boundsOf(l), { padding: [40, 40], maxZoom: 11 });
+    map.once('moveend', () => l.openPopup());
+  };
   // Planner: outline places in the selected trip; tags only show while planning (Trips tab)
   let selectedTrip = null, planning = false;
   const styleFor = (name, base) => {
@@ -358,9 +362,9 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
       onEachFeature: (f, l) => {
         const p = f.properties;
         byName[p.name] = l;
-        const rows = [['Type', AREAS[kind].type], ['Run by', p.by], ['Area', `${fmt(p.area_km2)} km²`], [kind === 'marine' ? 'Nearest' : 'Province', p.provinces.split(';').join(', ')]]
+        const rows = [['Type', AREAS[kind].type], ['Where', p.where], ['Proclaimed', p.year], ['Run by', p.by], ['Area', `${fmt(p.area_km2)} km²`], [kind === 'marine' ? '' : 'Province', kind === 'marine' ? '' : p.provinces.split(';').join(', ')]]
           .filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
-        l.bindPopup(`<b>${p.name}</b><table>${rows}</table>${p.website ? `<a class="more" href="${p.website}" target="_blank" rel="noopener">${kind === 'marine' ? 'About marine protected areas' : 'Website'} &rarr;</a>` : ''}`, { maxWidth: 300 });
+        l.bindPopup(`<b>${p.name}</b>${p.nick ? `<br><i>${p.nick}</i>` : ''}<table>${rows}</table>${p.page ? `<a class="more" href="parks/${slug(p.name)}.html">More info &rarr;</a>` : p.website ? `<a class="more" href="${p.website}" target="_blank" rel="noopener">Website &rarr;</a>` : ''}`, { maxWidth: 300 });
         l.bindTooltip(p.name.replace('Marine Protected Area', 'MPA'), { permanent: true, direction: 'center', className: 'lbl lbl-' + kind, interactive: false });
         l.on({
           mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: AREAS[kind].style.fillOpacity + 0.2 }),
@@ -557,7 +561,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     li.dataset.kind = kind;
     if (kind !== 'park') li.className = kind;
     li.innerHTML = `${p.name}<small>${sub}</small>`;
-    li.onclick = () => { const l = byName[p.name]; map.flyToBounds(boundsOf(l), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
+    li.onclick = () => { const l = byName[p.name]; goTo(l); highlight(p.name); };
     list.appendChild(li);
   };
   const group = text => { const li = document.createElement('li'); li.className = 'group plaque'; li.textContent = text; list.appendChild(li); return li; };
@@ -730,7 +734,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     el.innerHTML = `<h3 class="plaque">Tags</h3>` + (groups || '<p class="tp">Click a park on the map to tag it.</p>');
     el.querySelectorAll('li[data-name]').forEach(li => li.onclick = () => {
       const l = byName[li.dataset.name]; if (!l) return;
-      map.flyToBounds(boundsOf(l), { padding: [40, 40], maxZoom: 11 }); l.openPopup();
+      goTo(l);
     });
   }
   function selectTrip(t) {
