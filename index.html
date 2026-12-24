@@ -40,6 +40,10 @@
   .lbl { background: none; border: none; box-shadow: none; padding: 0; white-space: nowrap; }
   .lbl::before { display: none; }
   .lbl-prov { color: #555; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  .lbl-sea { color: #4d6f73; font-size: 14px; font-style: italic; letter-spacing: .06em; }
+  .lbl-warm { color: #93301f; }
+  .lbl-cold { color: #1f567f; }
+  .one-province .lbl-sea { display: none; }
   .lbl-park { color: #2f5d23; font-size: 13px; font-style: italic; }
   .lbl-city { color: #222; font-size: 14px; font-weight: 600; }
   .lbl-light { color: #861a13; font-size: 12px; }
@@ -175,12 +179,43 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure | CapeNature reserves &copy; OpenStreetMap contributors | Lighthouses: Wikipedia (CC BY-SA 4.0), positions &copy; OSM | MCSA: Mountain Club of South Africa, some positions &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure | CapeNature reserves &copy; OpenStreetMap contributors | Lighthouses: Wikipedia (CC BY-SA 4.0), positions &copy; OSM | MCSA: Mountain Club of South Africa, some positions &copy; OSM | Ocean currents: NOAA Global Drifter Program, CC BY 4.0, averaged and simplified | Sea: Natural Earth | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mountain-passes', 'padstalle', 'national-roads', 'capenature', 'lighthouses', 'mcsa'].map(get))
-  .then(([prov, riv, parks, cities, abRes, passes, pads, nroads, cnRes, lights, mcsa]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mountain-passes', 'padstalle', 'national-roads', 'capenature', 'lighthouses', 'mcsa', 'ocean', 'ocean-currents'].map(get))
+  .then(([prov, riv, parks, cities, abRes, passes, pads, nroads, cnRes, lights, mcsa, sea, flow]) => {
+
+  // Sea and currents sit under everything else. The sea belongs to the plain base map, so it does not cover satellite images
+  map.createPane('sea').style.zIndex = 250;
+  map.getPane('sea').style.pointerEvents = 'none';
+  const seaCanvas = L.canvas({ pane: 'sea', padding: 0.3 });
+  const seaName = (text, at, cls = '') => L.marker(at, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0] }) })
+    .bindTooltip(text, { permanent: true, direction: 'center', offset: [0, 0], className: 'lbl lbl-sea ' + cls, interactive: false });
+  const SEA = { 'sea': '#d3dfd6', 'over 200 m': '#c3d5cf', 'over 3000 m': '#b3c9c6' };
+  const ocean = L.geoJSON(sea, { pane: 'sea', renderer: seaCanvas, interactive: false, smoothFactor: 0.5,
+    style: f => ({ stroke: false, fillColor: SEA[f.properties.depth], fillOpacity: 1 }) });
+  L.layerGroup([ocean, seaName('Atlantic Ocean', [-34.7, 16.1]), seaName('Indian Ocean', [-32.3, 33.2])]).addTo(bases['Plain']);
+  map.on('baselayerchange', () => ocean.bringToBack());
+
+  // Currents: line with an arrow head that stays the same size at every zoom; thicker = faster
+  const Arrow = L.Polyline.extend({
+    _updatePath() {
+      L.Polyline.prototype._updatePath.call(this);
+      const p = this._rings?.[0], c = this._renderer._ctx;
+      if (!p || p.length < 2 || !this._parts.length) return;
+      const tip = p[p.length - 1], from = p[p.length - 2], a = Math.atan2(tip.y - from.y, tip.x - from.x), n = 5 + this.options.weight * 1.6;
+      c.globalAlpha = this.options.opacity; c.fillStyle = this.options.color;
+      c.beginPath(); c.moveTo(tip.x + n * Math.cos(a), tip.y + n * Math.sin(a));
+      for (const t of [2.4, -2.4]) c.lineTo(tip.x + n * .75 * Math.cos(a + t), tip.y + n * .75 * Math.sin(a + t));
+      c.fill(); c.globalAlpha = 1;
+    }
+  });
+  const FLOW = { warm: '#b8483a', cold: '#2c6a9c', neither: '#6d8583' };
+  const currents = L.featureGroup([
+    ...flow.features.map(({ geometry: g, properties: p }) => new Arrow(g.coordinates.map(([x, y]) => [y, x]),
+      { pane: 'sea', renderer: seaCanvas, interactive: false, smoothFactor: 0.5, color: FLOW[p.kind], weight: 1 + p.speed_ms * 3.5, opacity: 0.7 })),
+    seaName('Benguela Current', [-31.2, 16.1], 'lbl-cold'), seaName('Agulhas Current', [-33.7, 31], 'lbl-warm'), seaName('Agulhas Return Current', [-39.4, 26], 'lbl-warm')]);
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
@@ -414,14 +449,57 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
   const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
   const allCn = cnLayer.getLayers(), allLights = lightLayer.getLayers(), allAb = abLayer.getLayers();
 
-  [provinces, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lightLayer, mcsaLayer].forEach(l => l.addTo(map));
-  L.control.layers(bases, {
-    'Provinces': provinces, 'Biomes': biomes, 'Rivers': rivers, 'National roads': roadLayer, 'SANParks': parkLayer, 'CapeNature reserves': cnLayer, 'Cities': cityLayer,
-    '&amp;Beyond reserves': abLayer,
-    'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
-    'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer,
-    'Lighthouses': lightLayer, 'Mountain Club (MCSA)': mcsaLayer
-  }, { collapsed: true }).addTo(map);
+  [currents, provinces, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lightLayer, mcsaLayer].forEach(l => l.addTo(map));
+  const GROUPS = {
+    'Protected areas': { 'SANParks': parkLayer, 'CapeNature reserves': cnLayer, '&amp;Beyond reserves': abLayer },
+    'Natural': { 'Ocean currents <span style="color:#b3261e">warm</span> / <span style="color:#1f567f">cold</span>': currents, 'Rivers': rivers, 'Biomes': biomes },
+    'Anthropogenic': { 'Provinces': provinces, 'Cities': cityLayer, 'National roads': roadLayer },
+    'Points of interest': {
+      'Mountain Club (MCSA)': mcsaLayer, 'Lighthouses': lightLayer,
+      'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
+      'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
+    }
+  };
+  const layerMenu = L.control.layers(bases, Object.assign({}, ...Object.values(GROUPS)), { collapsed: true });
+  const groupBoxes = [], lastOn = {};
+  const syncGroups = () => groupBoxes.forEach(({ box, layers }) => {
+    const n = layers.filter(l => map.hasLayer(l)).length;
+    box.checked = n === layers.length; box.indeterminate = n > 0 && n < layers.length;
+  });
+  // Group box: anything on = switch the group off; all off = bring back what was on before
+  const toggleGroup = (name, layers) => {
+    const on = layers.filter(l => map.hasLayer(l));
+    layerMenu._handlingClick = true; // keep the menu from rebuilding itself for every layer
+    if (on.length) { lastOn[name] = on; on.forEach(l => map.removeLayer(l)); }
+    else (lastOn[name] || layers).forEach(l => map.addLayer(l));
+    layerMenu._handlingClick = false;
+    layerMenu._layerControlInputs.forEach(i => { i.checked = map.hasLayer(layerMenu._getLayer(i.layerId).layer); });
+    syncGroups();
+  };
+  const buildMenu = layerMenu._update;
+  layerMenu._update = function () {
+    buildMenu.call(this);
+    if (!this._container) return this;
+    groupBoxes.length = 0;
+    const rows = [...this._overlaysList.children];
+    let i = 0;
+    for (const [name, set] of Object.entries(GROUPS)) {
+      const layers = Object.values(set), head = L.DomUtil.create('label', 'layer-group');
+      head.innerHTML = `<span><input type="checkbox" class="leaflet-control-layers-selector"> ${name}</span>`;
+      const box = head.querySelector('input');
+      box.addEventListener('click', () => toggleGroup(name, layers));
+      this._overlaysList.insertBefore(head, rows[i]);
+      i += layers.length;
+      groupBoxes.push({ box, layers });
+    }
+    syncGroups();
+    return this;
+  };
+  layerMenu.addTo(map);
+  // Layers switched back on go back to their own place in the stack, so areas never cover dots
+  map.on('overlayadd', () => [provinces, rivers, cnLayer, roadLines, parkLayer, abLayer, padLayer, cityLayer, mcsaLayer]
+    .forEach(l => l.eachLayer(x => x._map && x.bringToFront?.())));
+  map.on('overlayadd overlayremove', syncGroups);
   L.control.scale({ imperial: false }).addTo(map);
 
   // Park and road labels only when zoomed in enough to read them
@@ -499,7 +577,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
     declutter();
   }
   // Where labels overlap, keep only the most important one
-  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-cn', '.lbl-light', '.lbl-mcsa', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
+  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-sea', '.lbl-cn', '.lbl-light', '.lbl-mcsa', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
   function declutter() {
     const kept = [], off = [], all = RANK.flatMap(c => [...map.getPane('mapPane').querySelectorAll(c)]);
     all.forEach(el => {
@@ -521,6 +599,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'mo
 
   function showProvince(name) {
     current = name;
+    map.getContainer().classList.toggle('one-province', !!name);
     map.closePopup();
     const keep = (group, layers, test) => layers.forEach(l => {
       const on = test(l.feature.properties);

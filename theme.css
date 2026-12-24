@@ -60,6 +60,7 @@ select.plaque { border-width: 5px 32px 5px 16px; border-image: url(theme/plaque-
 input:not([type=checkbox]):not([type=radio]), textarea { color: var(--ink); font: 17px var(--read); border: 1px solid #0d0805; border-radius: 0; background: #e2cba4; box-shadow: inset 0 2px 6px rgba(43,20,5,.6), 0 0 0 1px var(--brass-dark); }
 input[type=checkbox], input[type=radio] { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; background: url(theme/box.webp) center / 20px; cursor: pointer; }
 input[type=checkbox]:checked { background-image: url(theme/box-on.webp); }
+input[type=checkbox]:indeterminate { background: linear-gradient(#e0b552, #b98a2c) center / 10px 4px no-repeat, url(theme/box.webp) center / 20px; }
 input[type=radio] { background-image: url(theme/round.webp); border-radius: 50%; }
 input[type=radio]:checked { background-image: url(theme/round-on.webp); }
 
@@ -95,6 +96,9 @@ input[type=radio]:checked { background-image: url(theme/round-on.webp); }
 .leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; }
 .leaflet-control-layers label { font: 17px/1.25 var(--read); padding: 2px 0; }
 .leaflet-control-layers label > span { display: flex; gap: 8px; align-items: center; }
+.leaflet-control-layers-overlays label:not(.layer-group) { padding-left: 20px; }
+.leaflet-control-layers .layer-group { margin-top: 6px; font: 600 14px/1.4 var(--title); letter-spacing: .03em; }
+.leaflet-control-layers .layer-group:first-child { margin-top: 0; }
 .leaflet-control-layers label small { font-size: 15px; color: var(--ink-soft) !important; }
 .leaflet-control-layers [style*="b3261e"] { color: #861a13 !important; }
 .leaflet-control-layers-separator { border-top-color: var(--sheet-edge); }
@@ -118,3 +122,4 @@ input[type=radio]:checked { background-image: url(theme/round-on.webp); }
 .leaflet-container .leaflet-popup-content > b:first-child { display: inline-block; padding-right: 16px; }
 .leaflet-container a.leaflet-popup-close-button { color: var(--ink); top: 9px; right: 9px; font: 700 20px/22px var(--read); }
 .leaflet-container a.leaflet-popup-close-button:hover { color: #8a2a1b; }
+.leaflet-control-layers-scrollbar { box-sizing: border-box; padding-bottom: 44px; }
