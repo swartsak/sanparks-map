@@ -41,6 +41,11 @@
   .lbl-prov { color: #555; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
   .lbl-park { color: #2f5d23; font-size: 13px; font-style: italic; }
   .lbl-city { color: #222; font-size: 14px; font-weight: 600; }
+  .lbl-light { color: #861a13; font-size: 12px; }
+  .hide-light-labels .lbl-light { display: none; }
+  .light-off { opacity: .5; }
+  .light svg { display: block; transform-origin: 50% 94%; }
+  .far .light svg { transform: scale(.6); }
   .lbl-cn { color: #1d5c58; font-size: 12px; font-style: italic; }
   .hide-cn-labels .lbl-cn { display: none; }
   .lbl-ab { color: #a0521d; font-size: 13px; font-style: italic; }
@@ -167,12 +172,12 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | CapeNature reserves &copy; OpenStreetMap contributors | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | CapeNature reserves &copy; OpenStreetMap contributors | Lighthouses: Wikipedia (CC BY-SA 4.0), positions &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes', 'padstalle', 'national-roads', 'capenature'].map(get))
-  .then(([prov, riv, parks, cities, abRes, abLod, passes, pads, nroads, cnRes]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes', 'padstalle', 'national-roads', 'capenature', 'lighthouses'].map(get))
+  .then(([prov, riv, parks, cities, abRes, abLod, passes, pads, nroads, cnRes, lights]) => {
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
@@ -320,6 +325,21 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   });
   const allPasses = passLayer.getLayers();
 
+  // Lighthouses: faded = no longer in use
+  const LIGHT = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="17" viewBox="0 0 14 22"><path d="M4.6 7.5h4.8L11 21H3z" fill="#fff" stroke="#3a0f0b" stroke-width="1" stroke-linejoin="round"/><path d="M4.35 10h5.3l.4 3.4H3.95zM3.6 16.6h6.8l.4 3.4H3.2z" fill="#c0271c"/><path d="M4.8 3.6h4.4v3.6H4.8z" fill="#ffd54a" stroke="#3a0f0b" stroke-width=".9"/><path d="M4 3.8 7 .8l3 3z" fill="#c0271c" stroke="#3a0f0b" stroke-width=".8" stroke-linejoin="round"/><path d="M3.4 7.4h7.2" stroke="#3a0f0b" stroke-width="1.2"/></svg>';
+  const lightLayer = L.geoJSON(lights, {
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      const rows = [['Place', p.place], ['First lit', p.first_lit], ['Structure', p.structure], ['Light height', p.light_height], ['Status', p.status]]
+        .filter(r => r[1]).map(([k, v]) => `<tr><td>${k}</td><td>${escH(v)}</td></tr>`).join('');
+      return L.marker(ll, { title: p.name, riseOnHover: true, zIndexOffset: 500,
+        icon: L.divIcon({ className: p.status ? 'light light-off' : 'light', html: LIGHT, iconSize: [11, 17], iconAnchor: [5.5, 16], popupAnchor: [0, -12] }) })
+        .bindPopup(`<b>${escH(p.name)}</b><table>${rows}</table>
+          ${p.wikipedia ? `<a class="more" href="${escH(p.wikipedia)}" target="_blank" rel="noopener">Wikipedia &rarr;</a>` : ''}`)
+        .bindTooltip(escH(p.name), { permanent: true, direction: 'right', offset: [6, -8], className: 'lbl lbl-light' });
+    }
+  });
+
   // National roads (N1-N18) with route shields roughly every 250 km
   const roadLines = L.geoJSON(nroads, {
     style: { color: '#e07b1a', weight: 2.2, opacity: 0.9, lineCap: 'round', lineJoin: 'round' },
@@ -371,14 +391,15 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const allPads = padLayer.getLayers();
 
   const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
-  const allCn = cnLayer.getLayers(), allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
+  const allCn = cnLayer.getLayers(), allLights = lightLayer.getLayers(), allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
 
-  [provinces, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
+  [provinces, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lightLayer, lodgeLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
     'Provinces': provinces, 'Biomes': biomes, 'Rivers': rivers, 'National roads': roadLayer, 'SANParks': parkLayer, 'CapeNature reserves': cnLayer, 'Cities': cityLayer,
     '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer,
     'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
-    'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
+    'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer,
+    'Lighthouses': lightLayer
   }, { collapsed: true }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
 
@@ -386,6 +407,8 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const toggleLabels = () => {
     const el = document.getElementById('map');
     el.classList.toggle('hide-park-labels', map.getZoom() < 7);
+    el.classList.toggle('far', map.getZoom() < 7);
+    el.classList.toggle('hide-light-labels', map.getZoom() < 9);
     el.classList.toggle('hide-cn-labels', map.getZoom() < 9);
     el.classList.toggle('hide-lodge-labels', map.getZoom() < 11);
     el.classList.toggle('hide-shields', map.getZoom() < 5.5);
@@ -453,7 +476,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     declutter();
   }
   // Where labels overlap, keep only the most important one
-  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-cn', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
+  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-cn', '.lbl-light', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
   function declutter() {
     const kept = [], off = [], all = RANK.flatMap(c => [...map.getPane('mapPane').querySelectorAll(c)]);
     all.forEach(el => {
@@ -484,6 +507,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     keep(parkLayer, allParks, p => inProv(p.name));
     keep(abLayer, allAb, p => inProv(p.name));
     keep(cnLayer, allCn, p => inProv(p.name));
+    keep(lightLayer, allLights, p => !name || p.province === name);
     keep(lodgeLayer, allLodges, p => !name || (resProv[p.reserve] || '').split(';').includes(name));
     keep(cityLayer, allCities, p => !name || p.province === name);
     keep(provinces, allProvs, p => !name || p.name === name);
