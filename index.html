@@ -30,6 +30,7 @@
   #list li small { display: block; color: var(--ink-soft); font-size: 15px; }
   #list li:hover { background: rgba(189,142,82,.4); }
   #list li.ab { color: var(--ab); }
+  #list li.cn { color: #174a47; }
   #list li.active { color: var(--ink); background: linear-gradient(#c9973f, #e2bb66 30%, #d9ae55); box-shadow: inset 0 2px 5px rgba(60,30,5,.65), inset 0 -1px 0 #f3d891; }
   #list li.active small { color: #452c10; }
   #list li.group, #list li.group:hover, #tags h3 { margin: 8px 8px 4px; padding: 0; height: 28px; text-align: center; font: 600 13px/18px var(--title); letter-spacing: .06em; color: var(--ivory); cursor: default; background: none; filter: drop-shadow(0 2px 2px rgba(60,30,5,.6)); }
@@ -40,6 +41,8 @@
   .lbl-prov { color: #555; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
   .lbl-park { color: #2f5d23; font-size: 13px; font-style: italic; }
   .lbl-city { color: #222; font-size: 14px; font-weight: 600; }
+  .lbl-cn { color: #1d5c58; font-size: 12px; font-style: italic; }
+  .hide-cn-labels .lbl-cn { display: none; }
   .lbl-ab { color: #a0521d; font-size: 13px; font-style: italic; }
   .lbl-lodge { color: #a0521d; font-size: 12px; }
   .leaflet-popup-content table { margin-top: 6px; border-collapse: collapse; }
@@ -164,12 +167,12 @@ const bases = {
 bases['Plain'].addTo(map);
 
 map.attributionControl.setPrefix(false).addAttribution(
-  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
+  'Parks: UNEP-WCMC &amp; IUCN, WDPA (Dec 2026) | &amp;Beyond: Phinda &copy; OSM, Ngala traced from &amp;Beyond brochure, lodges &copy; OSM | CapeNature reserves &copy; OpenStreetMap contributors | Rivers: HydroRIVERS (Lehner &amp; Grill 2013), names &copy; OSM | Provinces: Municipal Demarcation Board via OCHA | Biomes: RESOLVE Ecoregions 2017 (Dinerstein et al. 2017), CC BY 4.0, clipped and simplified | National roads &copy; OSM | Passes: Mountain Passes South Africa (mountainpassessouthafrica.co.za), symbol: OpenStreetMap Carto | Padstalle: SA-Venues, ShowMe, travel articles, &copy; OSM');
 
 const get = f => fetch('data/' + f + '.geojson').then(r => r.json());
 
-Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes', 'padstalle', 'national-roads'].map(get))
-  .then(([prov, riv, parks, cities, abRes, abLod, passes, pads, nroads]) => {
+Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'andbeyond-lodges', 'mountain-passes', 'padstalle', 'national-roads', 'capenature'].map(get))
+  .then(([prov, riv, parks, cities, abRes, abLod, passes, pads, nroads, cnRes]) => {
 
   const provByName = {};
   const provinces = L.geoJSON(prov, {
@@ -240,6 +243,26 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
       l.on({
         mouseover: () => l.setStyle({ weight: 2.5, fillOpacity: 0.75 }),
         mouseout: () => parkLayer.resetStyle(l),
+        click: () => highlight(p.name)
+      });
+    }
+  });
+
+  // CapeNature reserves
+  const cnStyle = { color: '#1d5c58', weight: 1, fillColor: 'rgb(42,125,120)', fillOpacity: 0.45 };
+  const cnLayer = L.geoJSON(cnRes, {
+    style: cnStyle,
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      byName[p.name] = l;
+      l.bindPopup(`<b>${p.name}</b><table>
+        <tr><td>Manager</td><td>CapeNature</td></tr>
+        <tr><td>Area</td><td>${fmt(p.area_km2)} km²</td></tr></table>
+        ${p.website ? `<a class="more" href="${p.website}" target="_blank" rel="noopener">CapeNature website &rarr;</a>` : ''}`);
+      l.bindTooltip(p.name, { permanent: true, direction: 'center', className: 'lbl lbl-cn', interactive: false });
+      l.on({
+        mouseover: () => l.setStyle({ weight: 2.2, fillOpacity: 0.7 }),
+        mouseout: () => cnLayer.resetStyle(l),
         click: () => highlight(p.name)
       });
     }
@@ -348,11 +371,11 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const allPads = padLayer.getLayers();
 
   const allParks = parkLayer.getLayers(), allCities = cityLayer.getLayers(), allProvs = provinces.getLayers();
-  const allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
+  const allCn = cnLayer.getLayers(), allAb = abLayer.getLayers(), allLodges = lodgeLayer.getLayers();
 
-  [provinces, rivers, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
+  [provinces, rivers, cnLayer, roadLayer, parkLayer, abLayer, passLayer, padLayer, cityLayer, lodgeLayer].forEach(l => l.addTo(map));
   L.control.layers(bases, {
-    'Provinces': provinces, 'Biomes': biomes, 'Rivers': rivers, 'National roads': roadLayer, 'SANParks': parkLayer, 'Cities': cityLayer,
+    'Provinces': provinces, 'Biomes': biomes, 'Rivers': rivers, 'National roads': roadLayer, 'SANParks': parkLayer, 'CapeNature reserves': cnLayer, 'Cities': cityLayer,
     '&amp;Beyond reserves': abLayer, '&amp;Beyond lodges': lodgeLayer,
     'Mountain passes <span style="color:#b3261e">gravel</span> / tarred <small style="color:#888">(zoom in)</small>': passLayer,
     'Padstalle <small style="color:#888">(farm stalls)</small>': padLayer
@@ -363,6 +386,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   const toggleLabels = () => {
     const el = document.getElementById('map');
     el.classList.toggle('hide-park-labels', map.getZoom() < 7);
+    el.classList.toggle('hide-cn-labels', map.getZoom() < 9);
     el.classList.toggle('hide-lodge-labels', map.getZoom() < 11);
     el.classList.toggle('hide-shields', map.getZoom() < 5.5);
   };
@@ -374,7 +398,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     const li = document.createElement('li');
     li.dataset.name = p.name;
     li.dataset.kind = kind;
-    if (kind === 'ab') li.className = 'ab';
+    if (kind !== 'park') li.className = kind;
     li.innerHTML = `${p.name}<small>${sub}</small>`;
     li.onclick = () => { const l = byName[p.name]; map.flyToBounds(l.getBounds(), { padding: [40, 40], maxZoom: 11 }); l.openPopup(); highlight(p.name); };
     list.appendChild(li);
@@ -386,6 +410,8 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
   group('&Beyond reserves');
   abRes.features.map(f => f.properties).sort((a, b) => a.name.localeCompare(b.name))
     .forEach(p => addItem(p, 'ab', `${fmt(p.stated_ha)} ha · &amp;Beyond`));
+  group('CapeNature reserves');
+  cnRes.features.map(f => f.properties).forEach(p => addItem(p, 'cn', `${fmt(p.area_km2)} km²`));
   function highlight(name) {
     list.querySelectorAll('li[data-name]').forEach(li => li.classList.toggle('active', li.dataset.name === name));
   }
@@ -427,7 +453,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     declutter();
   }
   // Where labels overlap, keep only the most important one
-  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
+  const RANK = ['.lbl-city', '.lbl-park', '.lbl-ab', '.lbl-prov', '.lbl-cn', '.lbl-lodge', '.road-shield', '.lbl-pad', '.lbl-pass'];
   function declutter() {
     const kept = [], off = [], all = RANK.flatMap(c => [...map.getPane('mapPane').querySelectorAll(c)]);
     all.forEach(el => {
@@ -457,6 +483,7 @@ Promise.all(['provinces', 'rivers', 'parks', 'cities', 'andbeyond-reserves', 'an
     });
     keep(parkLayer, allParks, p => inProv(p.name));
     keep(abLayer, allAb, p => inProv(p.name));
+    keep(cnLayer, allCn, p => inProv(p.name));
     keep(lodgeLayer, allLodges, p => !name || (resProv[p.reserve] || '').split(';').includes(name));
     keep(cityLayer, allCities, p => !name || p.province === name);
     keep(provinces, allProvs, p => !name || p.name === name);
